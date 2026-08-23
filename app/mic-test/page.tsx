@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LegendButton from "@/components/LegendButton";
 import MicCheck from "@/components/MicCheck";
 import NoiseCheck from "@/components/NoiseCheck";
 import Paged from "@/components/Paged";
@@ -8,7 +9,9 @@ export const metadata: Metadata = { title: "Microphone test" };
 
 export default function MicTestPage() {
   return (
-    <main className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-4 py-6">
+    <main className="relative mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-4 py-6">
+      {/* No nav bar on this diagnostics page either. */}
+      <LegendButton className="absolute right-3 top-3 z-10 h-8 w-8 text-sm" />
       <Paged className="min-h-0 flex-1">
       <div>
       <h1 className="mb-2 text-2xl font-bold">

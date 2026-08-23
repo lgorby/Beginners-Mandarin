@@ -55,7 +55,7 @@ export default function StarPath() {
           ← Home
         </Link>
         <span className="ml-auto flex items-center gap-1">
-          <LegendButton className="h-9 w-9 text-lg" />
+          <LegendButton className="h-9 w-9 text-sm" />
           <ParentSettings />
         </span>
       </div>

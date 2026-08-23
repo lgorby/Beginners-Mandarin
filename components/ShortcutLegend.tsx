@@ -90,6 +90,16 @@ export default function ShortcutLegend() {
           What the keys do on this screen.
         </p>
 
+        {/* On a screen whose only shortcut is "?" itself, listing that
+            one line is circular — say plainly that there is nothing
+            else here rather than looking broken. */}
+        {active.length <= 1 && (
+          <p className="mt-4 rounded-xl bg-zinc-50 px-3 py-2 text-sm text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+            This screen has no keyboard shortcuts of its own — it is all
+            links and pictures. Lessons and practice screens do.
+          </p>
+        )}
+
         <dl className="mt-4 space-y-2">
           {active.map(({ shortcut, keys, means }) => (
             <div key={shortcut} className="flex items-baseline gap-3">

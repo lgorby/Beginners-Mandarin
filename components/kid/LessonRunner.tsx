@@ -157,7 +157,7 @@ export default function LessonRunner({ lessonId }: { lessonId: string }) {
         </div>
         {/* Shares the progress-bar row, so it costs the step's height
             budget nothing — only a little width the bar can spare. */}
-        <LegendButton className="h-9 w-9 text-lg short:h-8 short:w-8 short:text-base" />
+        <LegendButton className="h-9 w-9 text-sm short:h-8 short:w-8 short:text-xs" />
       </div>
 
       {/* key={index} resets each step's internal state on advance. */}

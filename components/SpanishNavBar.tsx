@@ -62,7 +62,7 @@ export default function SpanishNavBar() {
             </Link>
           );
         })}
-        <LegendButton className="ml-auto h-8 w-8 text-base" />
+        <LegendButton className="ml-auto h-8 w-8 text-sm" />
       </nav>
     </header>
   );
