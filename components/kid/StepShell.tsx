@@ -26,6 +26,7 @@ export default function StepShell({
   onBack,
   canContinue = true,
   continueLabel = "Next",
+  tight = false,
   narrate = true,
   spokenCue,
   onReplay,
@@ -37,6 +38,12 @@ export default function StepShell({
   onBack?: () => void;
   canContinue?: boolean;
   continueLabel?: string;
+  /**
+   * Squeeze the gaps between the step's own rows. For SAY, which is the
+   * only step carrying a gloss, a microphone AND a result under its
+   * picture — four gaps at sm:gap-4 is 64px it does not have.
+   */
+  tight?: boolean;
   narrate?: boolean;
   /**
    * Extra English spoken after the instruction — the meaning cue the
@@ -84,7 +91,11 @@ export default function StepShell({
       </button>
 
       <Paged className="w-full min-h-0 flex-1">
-        <div className="my-auto flex w-full flex-col items-center gap-2 sm:gap-4">
+        <div
+          className={`my-auto flex w-full flex-col items-center short:gap-1 ${
+            tight ? "gap-1 sm:gap-2" : "gap-2 sm:gap-4"
+          }`}
+        >
           {children}
         </div>
       </Paged>

@@ -26,19 +26,22 @@ export default function SyllableReport({
 }) {
   if (syllables.length === 0) return null;
   return (
-    <div className="flex flex-col items-center gap-1.5">
-      <div className="flex flex-wrap justify-center gap-1.5">
+    <div className="flex flex-col items-center gap-1.5 short:gap-0.5">
+      <div className="flex flex-wrap justify-center gap-1.5 short:gap-1">
         {syllables.map((s, i) => (
           <span
             key={i}
-            className={`rounded-full border-2 px-3 py-1 text-lg font-semibold ${STYLES[s.status]}`}
+            className={`rounded-full border-2 px-2.5 py-0.5 text-base font-semibold sm:text-lg short:border short:px-2 short:py-0 short:text-xs ${STYLES[s.status]}`}
           >
             {PREFIX[s.status]}
             {s.pinyin}
           </span>
         ))}
       </div>
-      <p className="text-sm text-zinc-400">{score}% match</p>
+      {/* The coloured syllables ARE the report; the number is a
+          readout for a grown-up. On a screen with 390px to spend it is
+          the first thing that should go. */}
+      <p className="short-hide text-sm text-zinc-400">{score}% match</p>
     </div>
   );
 }

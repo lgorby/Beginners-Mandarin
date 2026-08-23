@@ -42,6 +42,39 @@ export const SIZES = {
     pic: 144,
     text: "text-[clamp(1.5rem,6dvh,3.75rem)]",
   },
+  /**
+   * lg, sized from what is LEFT OVER rather than from the viewport —
+   * for the one step whose chrome cannot give way. SAY stacks a gloss,
+   * a microphone and a result line under its tile, and a share-of-dvh
+   * tile does not know they are there: at 768px it took 281px of a
+   * 486px box and Paged sent the microphone to page two, out of sight
+   * exactly when the child was being asked to speak.
+   *
+   * The subtracted 38rem is everything else on a SAY step — the
+   * lesson header, the instruction pill, the Continue rail, and the
+   * step's own gloss/mic/status rows. What remains is the tile's, and
+   * because it is a calc rather than a breakpoint there is no window
+   * height where it suddenly stops fitting. The floor is deliberately
+   * tiny — on SAY the tile is not the control (the microphone is; the
+   * tile only replays the word), so at 320px it may shrink to a
+   * thumbnail rather than push anything onto a second page. The
+   * ceiling stops it ballooning on a desktop.
+   *
+   * MEET and BUILD carry none of that chrome, so they keep plain `lg`.
+   */
+  lgTight: {
+    box:
+      "h-[clamp(1.25rem,calc(100dvh-38rem),10rem)] " +
+      "w-[clamp(1.25rem,calc(100dvh-38rem),10rem)] " +
+      // Below 620px every rail around it has already shrunk, so there
+      // is more left over than the full-size subtrahend assumes — at
+      // 390px it collapsed the picture to its floor with 54px of the
+      // box still unused. Same calc, re-measured for that band.
+      "short:h-[clamp(1.25rem,calc(100dvh-21rem),6rem)] " +
+      "short:w-[clamp(1.25rem,calc(100dvh-21rem),6rem)]",
+    pic: 144,
+    text: "text-[clamp(0.75rem,4dvh,2.25rem)]",
+  },
 } as const;
 
 export type TileSize = keyof typeof SIZES;
@@ -72,8 +105,8 @@ export default function PicTile({
 
   // A long Spanish word ("estudiante") cannot take hanzi-sized type.
   const textSize =
-    word.text.length > 4 && size === "lg"
-      ? "text-[clamp(1.125rem,4dvh,2.25rem)]"
+    word.text.length > 4 && (size === "lg" || size === "lgTight")
+      ? "text-[clamp(1.125rem,4dvh,2.25rem)] short:text-[clamp(0.875rem,2.6dvh,1.25rem)]"
       : s.text;
 
   return (
@@ -85,7 +118,7 @@ export default function PicTile({
         if (speakOnClick) speakWord(word.text);
         onClick?.();
       }}
-      className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-3xl border-4 bg-white p-1.5 transition active:scale-95 disabled:opacity-40 sm:gap-1 sm:p-2 dark:bg-zinc-900 ${
+      className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-3xl border-4 bg-white p-1.5 transition active:scale-95 disabled:opacity-40 sm:gap-1 sm:p-2 short:border-2 short:p-1 dark:bg-zinc-900 ${
         selected
           ? "border-red-500 shadow-lg"
           : "border-zinc-200 hover:border-zinc-300 dark:border-zinc-700"
