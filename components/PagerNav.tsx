@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useArrowNav } from "@/lib/useArrowNav";
+import { useArrowNav } from "@/lib/shortcuts";
 
 /**
  * The grown-up section's Previous/Next row: Previous on the left, Next
- * on the right, optional counter between, ArrowLeft/ArrowRight bound via
- * lib/useArrowNav.ts. The ONLY component that renders this row, so every
+ * on the right, optional counter between, ← and → bound via
+ * lib/shortcuts.ts. The ONLY component that renders this row, so every
  * grown-up pager looks and behaves the same. (The kid path's StepShell
  * keeps its own child-sized chrome and shares the same hook instead.)
  *

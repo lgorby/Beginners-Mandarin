@@ -61,6 +61,14 @@ export default function BuildStep({
       kind="BUILD"
       canContinue={solved}
       onBack={onBack}
+      // A from-English build passes no replay: the target sentence IS
+      // the answer, so R repeats the English cue instead (StepShell's
+      // fallback), matching what this step's chrome already speaks.
+      onReplay={
+        step.fromEnglish
+          ? undefined
+          : () => speakSentence(step.answer, { question })
+      }
       onContinue={() => onDone({ correct: !missed, spoken: false })}
       // From-English: the meaning is the cue, exactly like SWAP.
       spokenCue={step.fromEnglish ? step.en : undefined}
@@ -77,6 +85,8 @@ export default function BuildStep({
           onClick={() => speakSentence(step.answer, { question })}
           className="shrink-0 rounded-full bg-red-50 px-4 py-2 text-2xl sm:px-6 sm:py-3 sm:text-3xl dark:bg-red-950"
           aria-label="Hear the sentence again"
+          aria-keyshortcuts="R"
+          title="Hear the sentence again (R)"
         >
           🔊
         </button>
@@ -89,7 +99,15 @@ export default function BuildStep({
           </span>
         ) : (
           placed.map((word, i) => (
-            <PicTile key={`${word}-${i}`} wordKey={word} size="sm" />
+            // Tap a placed tile to take it back down. Later tiles come
+            // with it — the sentence is always a left-to-right prefix,
+            // so a hole in the middle has no meaning.
+            <PicTile
+              key={`${word}-${i}`}
+              wordKey={word}
+              size="sm"
+              onClick={() => setPlaced(placed.slice(0, i))}
+            />
           ))
         )}
       </div>

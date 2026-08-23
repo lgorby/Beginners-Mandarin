@@ -4,7 +4,8 @@ import { useState } from "react";
 import Panes from "@/components/Panes";
 import { speak } from "@/lib/speech";
 import { LANGUAGES } from "@/lib/languages";
-import { useArrowNav } from "@/lib/useArrowNav";
+import { useArrowNav, useReplayKey } from "@/lib/shortcuts";
+import KeyHint from "@/components/KeyHint";
 import { bare, QUIZ, wordOf, type StressWord } from "@/lib/spanishStress";
 
 // Accents & spelling: the three stress rules that govern every Spanish
@@ -75,9 +76,11 @@ export default function SpellingPage() {
     setStreak(i === quiz.stress ? streak + 1 : 0);
   };
 
-  // ArrowRight starts the quiz / plays the next word — the same key that
-  // means "next" everywhere else. Random draw, so there is no Previous.
+  // → starts the quiz / plays the next word — the same key that means
+  // "next" everywhere else. Random draw, so there is no Previous. R
+  // hears the word again: placing the stress by ear IS the exercise.
   useArrowNav(undefined, nextQuiz);
+  useReplayKey(quiz ? () => sayEs(wordOf(quiz)) : undefined);
 
   const rules = (
     <div className="space-y-3">
@@ -177,17 +180,21 @@ export default function SpellingPage() {
         <button
           type="button"
           onClick={nextQuiz}
+          aria-keyshortcuts="ArrowRight"
           className="rounded-full bg-emerald-600 px-5 py-2.5 font-semibold text-white transition hover:bg-emerald-700 active:scale-95"
         >
           {quiz ? "▶ Next word" : "▶ Start quiz"}
+          <KeyHint>→</KeyHint>
         </button>
         {quiz && (
           <button
             type="button"
             onClick={() => sayEs(wordOf(quiz))}
+            aria-keyshortcuts="R"
             className="rounded-full bg-zinc-100 px-4 py-2.5 text-sm font-medium transition hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700"
           >
             🔊 Hear it again
+            <KeyHint>R</KeyHint>
           </button>
         )}
         {streak > 1 && (

@@ -45,3 +45,6 @@ dist-portable/
 
 # run-skill screenshots (agent tooling output)
 .claude/skills/run-beginners-mandarin/shots/
+
+# local dev server output
+dev-server.log

@@ -36,7 +36,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * mark a surface that owns its own touch gestures — a drawing box —
  * with `data-no-swipe`. Arrow keys are deliberately NOT bound, same as
  * components/Panes.tsx: quizzes and steps already use them via
- * lib/useArrowNav.ts.
+ * lib/shortcuts.ts.
  *
  * scripts/fit-check.mjs knows the data-paged/data-pager markers and
  * fails a page whose paged box overflows without showing controls.

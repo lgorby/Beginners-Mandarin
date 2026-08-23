@@ -13,7 +13,7 @@ import {
 } from "@/lib/speech";
 import { languageOf, sentenceText, speakSentence } from "@/lib/kidSpeech";
 import { useClientValue } from "@/lib/useClientValue";
-import { useRetryKey } from "@/lib/useArrowNav";
+import { useActionKey } from "@/lib/shortcuts";
 import type { Step } from "@/lib/steps";
 import type { SyllableMark } from "@/lib/pronounce";
 import MicDebugOverlay from "../../MicDebugOverlay";
@@ -164,8 +164,10 @@ export default function SayStep({
 
   // Space/Enter = say it (again): the same action as tapping 🎤, so a
   // "try again" never needs the mouse. Unbound while already listening
-  // or when this browser cannot score speech at all.
-  useRetryKey(supported && !listening ? listen : undefined);
+  // or when this browser cannot score speech at all. (R hears the
+  // sentence again — wired through StepShell's onReplay below, which
+  // disarms the hands-free mic exactly as tapping the gloss does.)
+  useActionKey(supported && !listening ? listen : undefined);
 
   // Speak the word, then open the mic hands-free: hear it, echo it — no
   // button on the first go. Waits for the TTS to actually finish, opens
@@ -201,6 +203,7 @@ export default function SayStep({
       kind="SAY"
       continueLabel={score !== null || !supported ? "Next" : "Skip"}
       onBack={onBack}
+      onReplay={replay}
       onContinue={() => onDone({ correct: true, spoken: score !== null })}
     >
       <MicDebugOverlay />
@@ -220,6 +223,8 @@ export default function SayStep({
           type="button"
           onClick={replay}
           aria-label={`Hear it again: ${step.en}`}
+          aria-keyshortcuts="R"
+          title="Hear it again (R)"
           className="rounded-full px-4 py-1.5 text-base text-zinc-500 transition active:scale-95 hover:bg-zinc-100 sm:text-xl dark:hover:bg-zinc-800"
         >
           {step.en} <span aria-hidden>🔊</span>
@@ -231,6 +236,8 @@ export default function SayStep({
           type="button"
           onClick={listen}
           disabled={listening}
+          aria-keyshortcuts="Space"
+          title="Say it into the microphone (Space)"
           className={`rounded-full px-6 py-3 text-2xl transition sm:px-10 sm:py-5 sm:text-4xl ${
             listening
               ? "animate-pulse bg-red-600"
@@ -257,9 +264,10 @@ export default function SayStep({
       )}
 
       {listening && (
-        // One steady line — no phase-driven text. The recognizer's
-        // phases reset on every silent re-arm (lib/speech.ts), and a
-        // line that flips mid-word reads as "it stopped hearing me".
+        // One steady line — no phase-driven text: a line that flips
+        // mid-word reads as "it stopped hearing me". (Phases now arrive
+        // at most once per attempt — lib/speech.ts dedupes them across
+        // silent re-arms, which is also what keeps the ding single.)
         // The equalizer on the mic button is the honest signal instead:
         // its own mic stream, dancing exactly while the voice lands.
         <p className="text-sm text-zinc-500 sm:text-lg">

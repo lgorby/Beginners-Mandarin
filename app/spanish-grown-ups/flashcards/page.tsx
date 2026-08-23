@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import KeyHint from "@/components/KeyHint";
 import Paged from "@/components/Paged";
 import SpeakButton from "@/components/SpeakButton";
 import { WORDS } from "@/lib/curriculum";
 import { LANGUAGES } from "@/lib/languages";
+import { useActionKey, useReplayKey } from "@/lib/shortcuts";
 import { speak } from "@/lib/speech";
 import { learnedCount, spanishSrs, type Grade } from "@/lib/srs";
 
@@ -30,9 +32,8 @@ export default function SpanishFlashcardsPage() {
     setReviewed((r) => r + 1);
   };
 
-  const flip = () => {
+  const say = () => {
     if (!current) return;
-    setFlipped(true);
     speak(current.text, {
       rate: 0.85,
       lang: es.speechLang,
@@ -40,6 +41,17 @@ export default function SpanishFlashcardsPage() {
       voiceAvoid: es.wrongVarietyVoices,
     });
   };
+
+  const flip = () => {
+    if (!current) return;
+    setFlipped(true);
+    say();
+  };
+
+  // Same keys as the Mandarin deck: Space/Enter reveals, R replays, and
+  // neither is bound before the flip — R would speak the answer.
+  useActionKey(current && !flipped ? flip : undefined);
+  useReplayKey(current && flipped ? say : undefined);
 
   const learned = learnedCount(session.store);
 
@@ -82,7 +94,9 @@ export default function SpanishFlashcardsPage() {
             role="button"
             tabIndex={0}
             onClick={() => !flipped && flip()}
-            onKeyDown={(e) => e.key === "Enter" && !flipped && flip()}
+            // No local onKeyDown: useActionKey above already answers
+            // Enter/Space for this screen, and a second handler firing
+            // on the focused card spoke the word twice.
             className="flex min-h-0 w-full flex-1 cursor-pointer flex-col rounded-3xl border border-zinc-200 bg-white p-4 text-center shadow-sm transition hover:shadow-md sm:p-6 dark:border-zinc-800 dark:bg-zinc-900"
           >
             {/* Same page-not-scroll overflow behavior as the Mandarin deck. */}
@@ -108,12 +122,14 @@ export default function SpanishFlashcardsPage() {
                     lang={es.speechLang}
                     voicePrefer={es.preferredVoices}
                     voiceAvoid={es.wrongVarietyVoices}
+                    shortcut
                   />
                 </div>
               </div>
             ) : (
               <p className="mt-4 text-sm text-zinc-400">
                 Say it in Spanish, then tap to reveal
+                <KeyHint>Space</KeyHint>
               </p>
             )}
             </div>

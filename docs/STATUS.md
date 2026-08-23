@@ -66,30 +66,60 @@ How it is built (DRY/SSOT — one engine, N courses):
   `art: { from: "copy", of }` form in `scripts/fetch-pics.mjs`; the rest
   vendor from OpenMoji under Spanish ids. `npm run pics` covers both.
 
-## Arrow keys page everything (2026-08-20)
+## Three keys, one meaning each (2026-08-23)
 
-ArrowRight means Next and ArrowLeft means Previous on every surface that
-pages, through one hook — `lib/useArrowNav.ts` is the SSOT for the key
-behavior (ignores typing in fields and held modifiers, so the dictionary
-search and Alt+Left stay untouched):
+`lib/shortcuts.ts` (was `lib/useArrowNav.ts`) is the SSOT for every
+keyboard shortcut in the app. The whole map is one pure function,
+`shortcutFor`, tested in `lib/__tests__/shortcuts.test.ts` — that is
+what stops a future page teaching a key a second meaning:
+
+| Key | Means | Hook |
+|---|---|---|
+| ← / → | Previous / Next | `useArrowNav` |
+| Space / Enter | This screen's main action | `useActionKey` |
+| **R** | **Repeat the audio** | `useReplayKey` |
+
+Presses that are never ours: a held modifier (Alt+Left stays the
+browser's Back, Ctrl+R stays reload), anything typed into a field (the
+dictionary search keeps its cursor keys), and Enter/Space on a focused
+button or link — the browser already activates those, and claiming them
+too is how one press fires an action twice. R is *not* skipped on a
+focused button: nothing happens natively there, so tabbing to Next must
+not kill replay.
+
+Where each is bound:
 
 - `components/PagerNav.tsx` — the ONLY grown-up Previous/Next row
-  (button- or link-driven). Used by `/practice` (replacing its
-  hand-rolled row) and `/lessons/[id]`, which also gained the missing
-  "← Lesson N-1" link.
+  (button- or link-driven). Used by `/practice` and `/lessons/[id]`.
 - The kid path's `StepShell` keeps its own child-sized chrome but binds
-  the same hook: a ← button now sits left of Next (disabled on a
-  lesson's first step), and `LessonRunner` passes `onBack` through the
-  step components. Going back never rewinds results — stars only go up.
-- `/tones` binds ArrowRight to "Next word" only; the quiz draws at
-  random, so a Previous cannot exist there.
-- **Space/Enter = say it / try again** on microphone surfaces, via
-  `useRetryKey` in the same file: the kid SAY step always, and
-  `/practice`'s single MicPractice card via its `retryKey` prop. The
-  grown-up lesson pages render two mic cards and deliberately leave the
-  key unbound — one press must never open two mics. A focused button
-  still activates natively; the global handler skips those presses so
-  one key never fires twice.
+  the same hooks: ← / → drive Previous and Continue, and **R repeats
+  the step's own 🔊** via a new `onReplay` prop. Each step passes what
+  it means: MEET the word, MATCH the answer, SAY the sentence (which
+  also disarms the hands-free mic, exactly as tapping the gloss does),
+  BUILD the sentence when built by ear. An unsolved SWAP and a
+  build-from-English pass nothing and fall back to repeating the spoken
+  English cue — R always does something, because a key that is
+  sometimes dead is a key nobody uses.
+- `/tones`, `/sounds`, `/spelling` bind → to "Next word" (random draw,
+  so no Previous) and R to "Hear it again".
+- Both flashcard decks: Space/Enter reveals the card, R replays it.
+  Neither is bound before the flip — R would read the answer aloud. The
+  cards' local `onKeyDown` came off; two handlers meant two utterances.
+- `MicPractice` owns Space ("Say it!") and R ("Listen") only where a
+  page renders ONE card — its `retryKey` prop became `keyboard`, since
+  it now gates both. The grown-up lesson pages render two cards and
+  leave it off: one press must never drive both.
+
+Discoverability: `components/KeyHint.tsx` is the only thing that draws a
+keycap badge, so grown-up buttons read "🔊 Hear it again `R`". The kid
+path shows no badges — it is built for a pre-reader — and carries the
+same information in `title` and `aria-keyshortcuts`.
+
+**The two-arrow fix.** A lesson screen had a bare `←` at the top (exit
+to the map) and another bare `←` at the foot (back one step) — same
+glyph, one screen apart, different jobs. The top one is now 🗺️, which
+names where it actually goes; the only ← left on the screen is the one
+the ← key drives.
 
 ## What exists now
 

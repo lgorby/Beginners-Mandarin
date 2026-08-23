@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRetryKey } from "@/lib/useArrowNav";
+import { useActionKey } from "@/lib/shortcuts";
 import Paged from "@/components/Paged";
 import BuildStep from "./steps/BuildStep";
 import MatchStep from "./steps/MatchStep";
@@ -53,7 +53,7 @@ export default function LessonRunner({ lessonId }: { lessonId: string }) {
   // button. Unbound during the lesson itself — SayStep owns the key
   // there (one ACT binding per screen).
   const router = useRouter();
-  useRetryKey(
+  useActionKey(
     stars !== null
       ? () => router.push(next ? `/learn/${next.id}` : "/learn")
       : undefined,
@@ -131,12 +131,19 @@ export default function LessonRunner({ lessonId }: { lessonId: string }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-3 px-3 py-2 sm:px-4 sm:py-3">
+        {/* Leaving the lesson is NOT "back one step", so it must not
+            wear the same ← as StepShell's Previous button at the foot
+            of the very same screen — two identical arrows, one step
+            apart, doing different things. The map is where this goes,
+            so the map is what it shows. (Leaving is safe: the resume
+            bookmark holds the place.) */}
         <Link
           href="/learn"
-          aria-label="Back to the map"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-4 border-zinc-200 bg-white text-xl font-bold shadow-sm sm:h-12 sm:w-12 sm:text-2xl dark:border-zinc-700 dark:bg-zinc-900"
+          aria-label="Leave the lesson and go back to the map"
+          title="Back to the map"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-4 border-zinc-200 bg-white text-lg shadow-sm sm:h-12 sm:w-12 sm:text-xl dark:border-zinc-700 dark:bg-zinc-900"
         >
-          ←
+          <span aria-hidden>🗺️</span>
         </Link>
         <div className="h-3 flex-1 overflow-hidden rounded-full bg-zinc-200 sm:h-4 dark:bg-zinc-800">
           <div

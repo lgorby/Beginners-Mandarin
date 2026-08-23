@@ -11,8 +11,9 @@ import {
 } from "@/lib/speech";
 import { LANGUAGES, type LangCode } from "@/lib/languages";
 import { useClientValue } from "@/lib/useClientValue";
-import { useRetryKey } from "@/lib/useArrowNav";
+import { useActionKey, useReplayKey } from "@/lib/shortcuts";
 import type { SyllableMark } from "@/lib/pronounce";
+import KeyHint from "./KeyHint";
 import PinyinText from "./PinyinText";
 import SyllableReport from "./SyllableReport";
 import { useGentleTones } from "./useGentleTones";
@@ -26,11 +27,12 @@ interface Props {
   /** Which language is being practiced. Mandarin unless said otherwise. */
   lang?: LangCode;
   /**
-   * Bind Space/Enter to "Say it!". The binding is global, so only the
+   * Let this card own the page's keyboard shortcuts: Space/Enter for
+   * "Say it!" and R for "Listen". The bindings are global, so only a
    * page's SOLE MicPractice may set this — the lesson pages render two
-   * cards and must leave it off, or one keypress would open both mics.
+   * cards and must leave it off, or one keypress would drive both.
    */
-  retryKey?: boolean;
+  keyboard?: boolean;
 }
 
 // Plain-language explanations for every Web Speech recognition error code.
@@ -60,7 +62,7 @@ export default function MicPractice({
   pinyin,
   en,
   lang = "zh",
-  retryKey = false,
+  keyboard = false,
 }: Props) {
   const language = LANGUAGES[lang];
   const isMandarin = lang === "zh";
@@ -188,8 +190,15 @@ export default function MicPractice({
     sessionRef.current = session;
   };
 
-  // Space/Enter = Say it! / try again, where this is the page's only mic.
-  useRetryKey(retryKey && supported && !listening ? start : undefined);
+  // Space/Enter = Say it! / try again, R = Listen — where this is the
+  // page's only mic. Replay is unbound while listening: the recognizer
+  // would hear the speakers, not the learner.
+  useActionKey(keyboard && supported && !listening ? start : undefined);
+  useReplayKey(
+    keyboard && !listening
+      ? () => speak(target, { rate: 0.85, ...speakOpts })
+      : undefined
+  );
 
   const startRecording = async () => {
     setRecError(null);
@@ -253,9 +262,11 @@ export default function MicPractice({
         <button
           type="button"
           onClick={() => speak(target, { rate: 0.85, ...speakOpts })}
+          aria-keyshortcuts={keyboard ? "R" : undefined}
+          title={keyboard ? "Listen again (R)" : undefined}
           className="rounded-full bg-zinc-100 px-4 py-2 text-sm font-medium transition hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700"
         >
-          🔊 Listen
+          🔊 Listen{keyboard && <KeyHint>R</KeyHint>}
         </button>
         <button
           type="button"
@@ -269,13 +280,19 @@ export default function MicPractice({
             type="button"
             onClick={start}
             disabled={listening}
+            aria-keyshortcuts={keyboard ? "Space" : undefined}
+            title={keyboard ? "Say it (Space)" : undefined}
             className={`rounded-full px-5 py-2 text-sm font-semibold text-white transition active:scale-95 ${
               listening
                 ? "animate-pulse bg-red-500"
                 : "bg-red-600 hover:bg-red-700"
             }`}
           >
-            {listening ? "🎤 Listening…" : "🎤 Say it!"}
+            {listening ? (
+              "🎤 Listening…"
+            ) : (
+              <>🎤 Say it!{keyboard && <KeyHint>Space</KeyHint>}</>
+            )}
           </button>
         )}
       </div>

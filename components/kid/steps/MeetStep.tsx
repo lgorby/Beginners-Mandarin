@@ -26,6 +26,7 @@ export default function MeetStep({
     <StepShell
       kind="MEET"
       onBack={onBack}
+      onReplay={() => speakWord(step.word)}
       onContinue={() => onDone({ correct: true, spoken: false })}
     >
       <PicTile wordKey={step.word} size="lg" />
