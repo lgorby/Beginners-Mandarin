@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionKey } from "@/lib/shortcuts";
+import LegendButton from "@/components/LegendButton";
 import Paged from "@/components/Paged";
 import PicTile from "./PicTile";
 import ParentSettings from "./ParentSettings";
@@ -53,7 +54,8 @@ export default function StarPath() {
         >
           ← Home
         </Link>
-        <span className="ml-auto">
+        <span className="ml-auto flex items-center gap-1">
+          <LegendButton className="h-9 w-9 text-lg" />
           <ParentSettings />
         </span>
       </div>

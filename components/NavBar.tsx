@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import LegendButton from "./LegendButton";
 
 const LINKS = [
   { href: "/", label: "Home", icon: "🏠" },
@@ -46,6 +47,7 @@ export default function NavBar() {
             </Link>
           );
         })}
+        <LegendButton className="ml-auto h-8 w-8 text-base" />
       </nav>
     </header>
   );

@@ -39,9 +39,9 @@ export default function StepShell({
   continueLabel?: string;
   narrate?: boolean;
   /**
-   * Extra English spoken after the instruction — the meaning cue a
-   * pre-reader needs when the exercise itself is ambiguous (SWAP's
-   * "Which one fits? Hello, Dad!"). Replayed with the instruction.
+   * Extra English spoken after the instruction — the meaning cue the
+   * child needs when the exercise itself is ambiguous (SWAP's "Which
+   * one fits? Hello, Dad!"). Replayed with the instruction.
    */
   spokenCue?: string;
   /**
@@ -63,7 +63,10 @@ export default function StepShell({
   });
   useReplayKey(replay, "Hear it again");
 
-  // Speak the instruction so a pre-reader can follow the app.
+  // Speak the instruction: hands and eyes are on the pictures, and a
+  // young child follows a spoken cue faster than a read one. (Not
+  // because they cannot read it — the English on this screen is there
+  // to be read; it is Mandarin and Spanish they cannot.)
   useEffect(() => {
     if (narrate) speakEnglish(line);
   }, [line, narrate]);

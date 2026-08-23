@@ -6,9 +6,13 @@
  * different notation. A shortcut nobody can see is a shortcut nobody
  * uses: lib/shortcuts.ts binds the keys, this shows where.
  *
- * Grown-up surfaces only. The kid path deliberately shows no hints —
- * it is built for a child who cannot read yet — and carries the same
- * information in `title` and `aria-keyshortcuts` instead.
+ * Grown-up surfaces only, but NOT because the child cannot read. They
+ * read English fine — what they cannot read is Mandarin or Spanish,
+ * which is what the pictures are for. It is space: the kid lesson
+ * screen is a measured height budget, and a badge on every control
+ * would cost rails it does not have. The kid path carries the same
+ * information in `title` and `aria-keyshortcuts`, and its header has a
+ * ⌨️ LegendButton to the full list.
  */
 export default function KeyHint({ children }: { children: React.ReactNode }) {
   return (

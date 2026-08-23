@@ -117,8 +117,11 @@ Where each is bound:
 
 Discoverability: `components/KeyHint.tsx` is the only thing that draws a
 keycap badge, so grown-up buttons read "🔊 Hear it again `R`". The kid
-path shows no badges — it is built for a pre-reader — and carries the
-same information in `title` and `aria-keyshortcuts`.
+path shows no badges — not because the child cannot read (they read
+English fine; it is Mandarin and Spanish they cannot, which is what the
+pictures are for) but because the lesson screen is a measured height
+budget. It carries the same information in `title` and
+`aria-keyshortcuts`, plus a ⌨️ button to the legend.
 
 **The legend.** `?` opens `components/ShortcutLegend.tsx`, mounted once
 in the root layout so every page has it. It lists nothing of its own:
@@ -128,6 +131,14 @@ does nothing here is never promised — an unflipped flashcard shows no
 `R`, the two-mic lesson pages show no Space — and each line reads in
 the binder's own words ("Space — Say it into the microphone"), because
 the hooks take an optional label. `?` toggles, Escape closes.
+
+`?` alone is only discoverable to someone who already knows the
+convention, so `components/LegendButton.tsx` — the only component that
+draws this control — puts a ⌨️ button in both grown-up navs, on the star
+path, and in the lesson header, where it shares the progress-bar row and
+therefore costs the step's height budget nothing. It hides itself under
+a `haskeys:` variant (`any-pointer: fine`): a list of key presses is
+noise on a phone. The `?` key works regardless.
 
 It is a native `<dialog>`: Escape, the focus trap, and inerting the page
 behind come free. **Never put a display utility on it.** `hidden

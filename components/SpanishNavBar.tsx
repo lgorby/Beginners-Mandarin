@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { setKidLang } from "@/lib/langPref";
 import { SPANISH_SECTIONS } from "@/lib/spanishSections";
+import LegendButton from "./LegendButton";
 
 /**
  * NavBar's Spanish twin: same sticky bar and pill buttons, emerald
@@ -61,6 +62,7 @@ export default function SpanishNavBar() {
             </Link>
           );
         })}
+        <LegendButton className="ml-auto h-8 w-8 text-base" />
       </nav>
     </header>
   );

@@ -55,6 +55,22 @@ body {
 }
 
 /*
+ * `haskeys:` — only where a real keyboard is plausibly attached.
+ *
+ * For the one control that would be useless without one: the button
+ * that opens the keyboard legend. `any-pointer: fine` is true when ANY
+ * attached input is a mouse or trackpad, which is the closest thing the
+ * platform offers to "there are keys here" — a phone or tablet on its
+ * own reports coarse only, a laptop (touchscreen or not) reports fine.
+ * Never gate CONTENT on this; it is a hint, not a fact.
+ */
+@custom-variant haskeys {
+  @media (any-pointer: fine) {
+    @slot;
+  }
+}
+
+/*
  * Whole nice-to-have BLOCKS (a preview grid, a decorative sample row) —
  * a bigger thing than short-hide's sentence, so it gives up sooner. A
  * 1366x768 laptop has ~640px of usable height and lands here.

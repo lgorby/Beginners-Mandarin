@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionKey } from "@/lib/shortcuts";
+import LegendButton from "@/components/LegendButton";
 import Paged from "@/components/Paged";
 import BuildStep from "./steps/BuildStep";
 import MatchStep from "./steps/MatchStep";
@@ -154,6 +155,9 @@ export default function LessonRunner({ lessonId }: { lessonId: string }) {
             style={{ width: `${progress}%` }}
           />
         </div>
+        {/* Shares the progress-bar row, so it costs the step's height
+            budget nothing — only a little width the bar can spare. */}
+        <LegendButton className="h-9 w-9 text-lg short:h-8 short:w-8 short:text-base" />
       </div>
 
       {/* key={index} resets each step's internal state on advance. */}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import {
   getShortcutsServerSnapshot,
   getShortcutsSnapshot,
@@ -28,9 +28,19 @@ import {
  * open/closed state read fine in JS the whole time. Let the browser
  * own display; only showModal()/close() decide.
  *
- * No phone special-casing is needed: the only way in is a keypress, so
- * a touch-only device never sees it.
+ * Opened by "?" or by any LegendButton on the page. There is exactly
+ * one legend (the root layout mounts it), so a module-level handle is
+ * enough for a button anywhere to reach it — no context, no prop
+ * drilling through layouts that are server components.
  */
+
+let toggleLegend: (() => void) | null = null;
+
+/** Open/close the one legend. No-op before it mounts. */
+export function toggleShortcutLegend() {
+  toggleLegend?.();
+}
+
 export default function ShortcutLegend() {
   const active = useSyncExternalStore(
     subscribeShortcuts,
@@ -48,6 +58,14 @@ export default function ShortcutLegend() {
     else d.showModal();
   }, []);
   useHelpKey(toggle);
+
+  // Hand the same toggle to any LegendButton on the page.
+  useEffect(() => {
+    toggleLegend = toggle;
+    return () => {
+      toggleLegend = null;
+    };
+  }, [toggle]);
 
   return (
     <dialog
