@@ -19,7 +19,13 @@ export default function NavBar() {
   const pathname = usePathname();
   return (
     <header className="z-50 shrink-0 border-b border-zinc-200 bg-white/90 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90">
-      <nav className="mx-auto flex max-w-5xl items-center gap-1 overflow-x-auto px-4 py-2">
+      {/* The links scroll sideways when they outgrow the bar; the legend
+          button must NOT live inside that scroller. With `ml-auto` in
+          there it sat past the scroll edge — present, and unreachable
+          without dragging the nav — on any window narrower than the
+          links. It is pinned outside instead. */}
+      <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2">
+      <nav className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
         <Link
           href="/"
           className="mr-3 flex shrink-0 items-center gap-2 font-bold"
@@ -47,8 +53,9 @@ export default function NavBar() {
             </Link>
           );
         })}
-        <LegendButton className="ml-auto h-8 w-8 text-sm" />
       </nav>
+      <LegendButton className="h-8 w-8 text-sm" />
+      </div>
     </header>
   );
 }

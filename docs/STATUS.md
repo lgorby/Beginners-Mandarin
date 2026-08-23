@@ -137,8 +137,13 @@ convention, so `components/LegendButton.tsx` — the only component that
 draws this control — puts a ⌨️ button in both grown-up navs, on the star
 path, and in the lesson header, where it shares the progress-bar row and
 therefore costs the step's height budget nothing. It hides itself under
-a `haskeys:` variant (`any-pointer: fine`): a list of key presses is
-noise on a phone. The `?` key works regardless.
+It is always shown, on every screen. It was briefly gated behind an
+`any-pointer: fine` media query to keep it off touch-only devices —
+which hid it on the reporter's real desktop, twice, while rendering
+fine in every browser available for testing. A control nobody can find
+is a worse outcome than a small `?` on a phone. Do not reintroduce a
+pointer-capability gate on a CONTROL without testing on the machine
+that reported the problem.
 
 It is a native `<dialog>`: Escape, the focus trap, and inerting the page
 behind come free. **Never put a display utility on it.** `hidden

@@ -10,10 +10,14 @@ import { toggleShortcutLegend } from "./ShortcutLegend";
  * star path and both grown-up navs offer the same thing in the same
  * place-agnostic way.
  *
- * `haskeys:` hides it where no keyboard is likely attached (see
- * app/globals.css): a legend of key presses is noise on a phone, and
- * the button would be the only control on the screen that cannot do
- * anything useful. The "?" key keeps working regardless.
+ * ALWAYS SHOWN. It was briefly gated behind an `any-pointer: fine`
+ * media query, to keep a list of key presses off a touch-only phone.
+ * That was a guess about the user's hardware dressed up as an
+ * optimisation, and it hid the button on the reporter's actual desktop
+ * — twice — while rendering fine in every browser I could test. The
+ * thing it saved (a small "?" on a phone, opening a panel that says
+ * this screen has no shortcuts) is worth far less than being reliably
+ * visible. If it needs hiding somewhere, hide it on evidence.
  *
  * Sized to sit in a row that already exists — it must never be the
  * thing that makes a rail taller. On the lesson screen it shares the
@@ -37,7 +41,7 @@ export default function LegendButton({
       aria-label="Show keyboard shortcuts"
       aria-keyshortcuts="?"
       title="Keyboard shortcuts (?)"
-      className={`hidden shrink-0 items-center justify-center rounded-full border border-zinc-300 bg-white font-bold text-zinc-500 transition hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 haskeys:inline-flex dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full border border-zinc-300 bg-white font-bold text-zinc-500 transition hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:border-zinc-500 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 ${className}`}
     >
       <span aria-hidden>?</span>
     </button>

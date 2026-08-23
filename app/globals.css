@@ -55,20 +55,13 @@ body {
 }
 
 /*
- * `haskeys:` — only where a real keyboard is plausibly attached.
- *
- * For the one control that would be useless without one: the button
- * that opens the keyboard legend. `any-pointer: fine` is true when ANY
- * attached input is a mouse or trackpad, which is the closest thing the
- * platform offers to "there are keys here" — a phone or tablet on its
- * own reports coarse only, a laptop (touchscreen or not) reports fine.
- * Never gate CONTENT on this; it is a hint, not a fact.
+ * There was a `haskeys:` variant here (`any-pointer: fine`) to keep the
+ * keyboard-legend button off touch-only devices. It is gone: it hid the
+ * button on a real desktop while every browser I could test showed it,
+ * and a control nobody can find is a worse outcome than a small "?" on
+ * a phone. Do not reintroduce a pointer-capability gate on a CONTROL
+ * without testing on the machine that reported the problem.
  */
-@custom-variant haskeys {
-  @media (any-pointer: fine) {
-    @slot;
-  }
-}
 
 /*
  * Whole nice-to-have BLOCKS (a preview grid, a decorative sample row) —
