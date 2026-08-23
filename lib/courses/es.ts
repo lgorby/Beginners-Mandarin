@@ -145,20 +145,25 @@ export const esCourse: Course = {
       swaps: [
         s(["él", "es", "estudiante"], "He is a student."),
         s(["él", "es", "maestro"], "He is a teacher."),
+        s(["ella", "es", "mamá"], "She is Mom."),
       ],
     },
     {
+      // From here on sentences lean on the whole path so far: lesson 8
+      // wraps its two new words in lesson 6's quiero and lesson 3's
+      // un gato, and its question swap folds in tú quieres.
       id: "grande",
       title: "Big & small",
       icon: "grande",
       newWords: ["grande", "pequeño"],
       // Spanish puts the adjective after the noun — the ladder teaches
       // that order by building it.
-      build: s(["un", "gato", "grande"], "a big cat"),
-      ladderEn: ["a cat…"],
+      build: s(["yo", "quiero", "un", "gato", "grande"], "I want a big cat."),
+      ladderEn: ["I want…", "I want a…", "I want a cat…"],
       swaps: [
-        s(["un", "gato", "pequeño"], "a small cat"),
-        s(["un", "perro", "pequeño"], "a small dog"),
+        s(["yo", "quiero", "un", "gato", "pequeño"], "I want a small cat."),
+        s(["yo", "quiero", "un", "perro", "pequeño"], "I want a small dog."),
+        s(["tú", "quieres", "un", "perro", "grande"], "Do you want a big dog?"),
       ],
     },
     {
@@ -184,6 +189,7 @@ export const esCourse: Course = {
       swaps: [
         s(["yo", "voy", "a casa"], "I go home."),
         s(["yo", "no", "voy", "a la escuela"], "I don't go to school."),
+        s(["yo", "no", "voy", "a casa"], "I don't go home."),
       ],
     },
   ],

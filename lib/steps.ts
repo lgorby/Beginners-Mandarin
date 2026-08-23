@@ -6,9 +6,11 @@ import {
   getWord,
   lessonById,
   lessonIndex,
+  lessonsFor,
   wordsTaughtBefore,
   type KidLesson,
 } from "./curriculum";
+import type { LangCode } from "./languages";
 
 export type Step =
   /** See a new word: big picture, characters, audio plays automatically. */
@@ -49,6 +51,8 @@ export const STEP_COPY: Record<Step["kind"], { icon: string; text: string }> = {
 const MATCH_CHOICES = 3;
 /** A MATCH appears after every Nth new word. */
 const MATCH_EVERY = 2;
+/** A second warm-up MATCH joins once this many words are behind the child. */
+const SECOND_MATCH_AT = 9;
 
 /**
  * Pick wrong answers the child already knows. Deterministic.
@@ -91,33 +95,64 @@ function spreadChoices(
 }
 
 /**
- * Warm-up review: earlier words come back for real use — one to
- * recognise (MATCH), one to say (SAY) — not only as wrong answers.
+ * Warm-up review: earlier words and sentences come back for real use —
+ * recognised (MATCH) and said (SAY) — not only as wrong answers. The
+ * warm-up grows with the course: more behind the child means more to
+ * keep warm, so later lessons open with a longer review.
  *
- * The MATCH word walks forward one taught word per lesson while the
- * course adds two or three, so each word's revisits arrive at growing
- * intervals — cheap spaced repetition with no stored schedule, which
- * keeps buildSteps pure. The SAY word is the newest earlier word: the
- * one taught most recently is the one still settling.
+ * The first MATCH word walks forward one taught word per lesson while
+ * the course adds two or three, so each word's revisits arrive at
+ * growing intervals — cheap spaced repetition with no stored schedule,
+ * which keeps buildSteps pure. Once enough words exist, a second MATCH
+ * drawn from the opposite side of the ring joins in, reaching the
+ * vocabulary the walk hasn't touched lately. The SAY word is the newest
+ * earlier word: the one taught most recently is the one still settling.
+ *
+ * From the third lesson on, an earlier lesson's build sentence comes
+ * back whole. Its pointer advances one lesson for every two completed,
+ * so each sentence returns at distances that grow as the path does —
+ * the same trick as the word walk, at phrase level.
  */
 function reviewSteps(
+  lang: LangCode,
   lessonIdx: number,
   taught: string[],
   recent: string[]
 ): Step[] {
   if (taught.length === 0) return [];
   const steps: Step[] = [];
-  const matchWord = taught[(lessonIdx - 1) % taught.length];
-  const distractors = pickDistractors(matchWord, recent, MATCH_CHOICES - 1);
-  if (distractors.length > 0) {
+
+  const matchWords = [taught[(lessonIdx - 1) % taught.length]];
+  if (taught.length >= SECOND_MATCH_AT) {
+    const half = Math.floor(taught.length / 2);
+    const other = taught[(lessonIdx - 1 + half) % taught.length];
+    if (other !== matchWords[0]) matchWords.push(other);
+  }
+  matchWords.forEach((matchWord, i) => {
+    const distractors = pickDistractors(matchWord, recent, MATCH_CHOICES - 1);
+    if (distractors.length === 0) return;
     steps.push({
       kind: "MATCH",
       answer: matchWord,
-      choices: spreadChoices(matchWord, distractors, lessonIdx),
+      choices: spreadChoices(matchWord, distractors, lessonIdx + i),
+    });
+  });
+
+  const sayWord =
+    recent.find((zh) => !matchWords.includes(zh)) ?? matchWords[0];
+  steps.push({ kind: "SAY", words: [sayWord], en: getWord(sayWord).en });
+
+  if (lessonIdx >= 2) {
+    // Pool is lessons 0..lessonIdx-2: the previous lesson's sentence is
+    // the one thing guaranteed still fresh.
+    const pointer = Math.floor(lessonIdx / 2) % (lessonIdx - 1);
+    const earlier = lessonsFor(lang)[pointer];
+    steps.push({
+      kind: "SAY",
+      words: earlier.build.words,
+      en: earlier.build.en,
     });
   }
-  const sayWord = recent.find((zh) => zh !== matchWord) ?? matchWord;
-  steps.push({ kind: "SAY", words: [sayWord], en: getWord(sayWord).en });
   return steps;
 }
 
@@ -161,8 +196,8 @@ export function buildSteps(lessonId: string): Step[] {
   // every exercise for the rest of the course.
   const recent = [...taught].reverse();
 
-  // 0. Warm up on earlier lessons' words before anything new.
-  const steps: Step[] = reviewSteps(index, taught, recent);
+  // 0. Warm up on earlier lessons' words and sentences before anything new.
+  const steps: Step[] = reviewSteps(lesson.lang, index, taught, recent);
   const metThisLesson: string[] = [];
 
   // 1 & 2. Meet each new word, say it, and MATCH after every second one.
