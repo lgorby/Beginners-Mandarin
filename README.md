@@ -24,11 +24,15 @@ swapped freely — the multipliers are *quieres* (one word plus rising
 intonation makes anything an offer), *él/ella + es*, and *no*.
 
 - **Pictures first.** Every word has its own SVG; the child taps a picture,
-  never a word list.
-- **No reading required.** Each instruction is spoken aloud in English, so a
-  pre-reader can use the app alone.
-- **Pinyin is off by default** — a six-year-old can no more read `xǐhuan`
-  than 喜欢. A grown-up can switch it on in ⚙️.
+  never a word list. The pictures are there because the child cannot read
+  *Mandarin or Spanish* — not because they cannot read. English glosses,
+  labels and navigation are on screen to be read.
+- **Instructions are spoken too.** Each one is read aloud in English, so a
+  young child can keep their eyes and hands on the pictures rather than on
+  the chrome.
+- **Pinyin is off by default** — a six-year-old meeting `xǐhuan` learns a
+  spelling, not a sound, and reads it as English. A grown-up can switch it
+  on in ⚙️.
 - **Nothing punishes.** No hearts, no timers, no streaks. Stars are earned and
   never lost, and a wrong tap just reveals the answer and lets you retry.
 - **Locked in order**, so there is never a choice about what to do next.
@@ -60,6 +64,22 @@ practice, accents &amp; stress trainer, and flashcards.
   finger/mouse tracing quizzes, powered by Hanzi Writer.
 - **🃏 Flashcards** — spaced-repetition review (Leitner boxes, stored in
   localStorage) over all course vocabulary.
+
+## ⌨️ Keyboard
+
+Four keys, one meaning each, on every screen that has them:
+
+| Key | Does |
+|---|---|
+| <kbd>←</kbd> <kbd>→</kbd> | Previous / next |
+| <kbd>Space</kbd> | This screen's main action — say it, reveal the card, keep going |
+| <kbd>R</kbd> | Repeat the audio |
+| <kbd>?</kbd> | Show what the keys do *here* |
+
+Press <kbd>?</kbd> (or click the **?** button in the corner) for a list
+built from the shortcuts actually bound on the current screen — so it
+never offers a key that does nothing. `lib/shortcuts.ts` is the single
+place any of this is defined.
 
 ## Working on this project
 

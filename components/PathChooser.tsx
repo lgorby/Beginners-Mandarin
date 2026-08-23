@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
+import LegendButton from "@/components/LegendButton";
 import Paged from "@/components/Paged";
 import { lessonsFor } from "@/lib/curriculum";
 import { LANGUAGES, LANG_CODES, type LangCode } from "@/lib/languages";
@@ -20,8 +21,8 @@ import {
  * The front door. Deliberately NOT an even split: the children's ways in
  * are large and carry their progress, the grown-up way in is a clear but
  * secondary card. One door per language — each with its own color and
- * flag — so a returning pre-reader recognises THEIR door rather than
- * operating a switch first. Tapping a door is what chooses the language.
+ * flag — so a returning child recognises THEIR door at a glance rather
+ * than operating a switch first. Tapping a door chooses the language.
  */
 
 // Each door owns a color so the doors tell apart at a glance without
@@ -123,7 +124,11 @@ export default function PathChooser() {
     // narrow phone in portrait, where height is plentiful. Whatever
     // still overflows pages. my-auto (not justify-center, which clips
     // its own top once content overflows) centers the doors when they fit.
-    <main className="mx-auto flex w-full min-h-0 max-w-md flex-1 flex-col px-4 py-4 sm:max-w-3xl">
+    <main className="relative mx-auto flex w-full min-h-0 max-w-md flex-1 flex-col px-4 py-4 sm:max-w-3xl">
+      {/* The front door has no nav bar to hang this off, and it is the
+          page most people see first — so it is absolutely positioned,
+          costing the doors' height budget nothing. */}
+      <LegendButton className="absolute right-3 top-3 z-10 h-8 w-8 text-sm" />
       <Paged className="min-h-0 flex-1">
       <div className="my-auto flex flex-col gap-3 sm:gap-4">
       <div className="shrink-0 text-center">

@@ -72,6 +72,26 @@ npm run build
 npx tsc --noEmit   # needs the prior build (Next generates .next/types/)
 ```
 
+**Delete `.next` before starting `next dev` again.** The build leaves a
+PRODUCTION `.next` behind, and `next dev` started on top of it serves a
+shell whose chunk URLs do not match what an already-open browser tab
+holds. The tab then paints and never finishes hydrating — "stuck on
+rendering", no server error (the log shows a clean `GET … 200`), and no
+console error. It looks like an app bug and is not one; a fresh browser
+context loads the same URL perfectly, which is what makes it so easy to
+misdiagnose.
+
+```powershell
+Stop-Process -Id (Get-NetTCPConnection -LocalPort 3000 -State Listen).OwningProcess -Force
+Remove-Item -Recurse -Force .next
+npm run dev        # then HARD-RELOAD any open tab (Ctrl+Shift+R)
+```
+
+This bites hardest in a session that alternates dev-server work with
+`fit-check` runs, since each fit-check needs a fresh production build.
+It is the same root cause as the Jest-worker crash in Troubleshooting
+below.
+
 ## Test
 
 ```powershell
@@ -123,3 +143,9 @@ npm test
   internal worker crashed — happens when branches are switched or
   merged under a running server and its shared `.next` goes stale.
   Stop the server, `Remove-Item -Recurse -Force .next`, start it again.
+- **A page "stuck on rendering"** with a clean `GET … 200` in the
+  server log, no console error, and no repro in a fresh browser
+  context: same stale `.next`, usually because `next dev` was started
+  over a production build. Same fix, plus a hard reload (Ctrl+Shift+R)
+  of the open tab — the tab is holding chunk URLs that no longer
+  exist. See the note under Build.

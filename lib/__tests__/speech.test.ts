@@ -123,6 +123,7 @@ describe("recognizeAttempt", () => {
       settled: [] as { score: number; heardSound: boolean }[],
       errors: [] as string[],
       ended: 0,
+      phases: [] as string[],
     };
     const session = recognizeAttempt(
       "zh-CN",
@@ -131,6 +132,7 @@ describe("recognizeAttempt", () => {
         settle: (b) => log.settled.push(b),
         error: (code) => log.errors.push(code),
         ended: () => (log.ended += 1),
+        phase: (p) => log.phases.push(p),
       },
       () => {
         const r = new FakeRec();
@@ -175,6 +177,31 @@ describe("recognizeAttempt", () => {
     recs[1].onend!();
     expect(log.ended).toBe(1);
     expect(log.settled[0].score).toBe(100);
+  });
+
+  // The reported bug: SayStep dings on every "mic" phase, and a silent
+  // restart re-fired the whole lifecycle — the child heard "speak now"
+  // twice on one attempt.
+  it("announces each phase once, even across silent restarts", () => {
+    const { recs, log, tick } = attempt();
+    recs[0].onstart!();
+    recs[0].onaudiostart!(); // the ding rings here
+    recs[0].onerror!({ error: "no-speech" });
+    tick(3000);
+    recs[0].onend!(); // no text → silent restart
+    expect(recs).toHaveLength(2);
+    recs[1].onstart!();
+    recs[1].onaudiostart!(); // must NOT ding again
+    expect(log.phases).toEqual(["session", "mic"]);
+  });
+
+  it("still announces the mic when only a restarted session opens it", () => {
+    const { recs, log } = attempt();
+    recs[0].onstart!();
+    recs[0].onend!(); // died before the mic ever opened → silent restart
+    recs[1].onstart!();
+    recs[1].onaudiostart!();
+    expect(log.phases).toEqual(["session", "mic"]);
   });
 
   it("never restarts once text arrived — that end is real", () => {

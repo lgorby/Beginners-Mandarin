@@ -13,6 +13,7 @@ export default function SpeakButton({
   lang,
   voicePrefer,
   voiceAvoid,
+  shortcut = false,
 }: {
   text: string;
   size?: "sm" | "md" | "lg";
@@ -21,6 +22,12 @@ export default function SpeakButton({
   lang?: string;
   voicePrefer?: string[];
   voiceAvoid?: string[];
+  /**
+   * Announce that R plays this button. Set ONLY where the page has
+   * bound useReplayKey to this very button — a list of many 🔊 buttons
+   * (the dictionary) has no single one the key could mean.
+   */
+  shortcut?: boolean;
 }) {
   const [speaking, setSpeaking] = useState(false);
 
@@ -45,6 +52,8 @@ export default function SpeakButton({
         type="button"
         onClick={() => play(0.85)}
         aria-label={`Play pronunciation of ${text}`}
+        aria-keyshortcuts={shortcut ? "R" : undefined}
+        title={shortcut ? "Play again (R)" : undefined}
         className={`${sizeClasses} inline-flex items-center justify-center rounded-full bg-red-50 text-red-600 transition hover:bg-red-100 active:scale-95 dark:bg-red-950 dark:text-red-300 dark:hover:bg-red-900 ${speaking ? "ring-2 ring-red-300" : ""}`}
       >
         🔊

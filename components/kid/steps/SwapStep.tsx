@@ -25,6 +25,17 @@ export default function SwapStep({
       kind="SWAP"
       canContinue={solved}
       onBack={onBack}
+      // Unsolved, R repeats the English cue (StepShell's fallback) —
+      // speaking the sentence would name the missing word. Once solved
+      // it is the sentence, the same audio picking right just played.
+      onReplay={
+        solved
+          ? () =>
+              speakSentence(step.sentence, {
+                question: step.en.endsWith("?"),
+              })
+          : undefined
+      }
       onContinue={() => onDone({ correct: !missed, spoken: false })}
       // The meaning is the cue. Sibling distractors genuinely fit the
       // sentence shape ("hola ___" takes mamá AND papá), so without the

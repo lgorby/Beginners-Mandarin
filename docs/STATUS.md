@@ -66,30 +66,118 @@ How it is built (DRY/SSOT — one engine, N courses):
   `art: { from: "copy", of }` form in `scripts/fetch-pics.mjs`; the rest
   vendor from OpenMoji under Spanish ids. `npm run pics` covers both.
 
-## Arrow keys page everything (2026-08-20)
+## Three keys, one meaning each (2026-08-23)
 
-ArrowRight means Next and ArrowLeft means Previous on every surface that
-pages, through one hook — `lib/useArrowNav.ts` is the SSOT for the key
-behavior (ignores typing in fields and held modifiers, so the dictionary
-search and Alt+Left stay untouched):
+`lib/shortcuts.ts` (was `lib/useArrowNav.ts`) is the SSOT for every
+keyboard shortcut in the app. The whole map is one pure function,
+`shortcutFor`, tested in `lib/__tests__/shortcuts.test.ts` — that is
+what stops a future page teaching a key a second meaning:
+
+| Key | Means | Hook |
+|---|---|---|
+| ← / → | Previous / Next | `useArrowNav` |
+| Space / Enter | This screen's main action | `useActionKey` |
+| **R** | **Repeat the audio** | `useReplayKey` |
+| **?** | **Show the shortcut legend** | `useHelpKey` |
+
+`?` is the one shortcut a held Shift does not disqualify — it *is*
+Shift+/ on most layouts, so excluding it would make the legend
+unreachable.
+
+Presses that are never ours: a held modifier (Alt+Left stays the
+browser's Back, Ctrl+R stays reload), anything typed into a field (the
+dictionary search keeps its cursor keys), and Enter/Space on a focused
+button or link — the browser already activates those, and claiming them
+too is how one press fires an action twice. R is *not* skipped on a
+focused button: nothing happens natively there, so tabbing to Next must
+not kill replay.
+
+Where each is bound:
 
 - `components/PagerNav.tsx` — the ONLY grown-up Previous/Next row
-  (button- or link-driven). Used by `/practice` (replacing its
-  hand-rolled row) and `/lessons/[id]`, which also gained the missing
-  "← Lesson N-1" link.
+  (button- or link-driven). Used by `/practice` and `/lessons/[id]`.
 - The kid path's `StepShell` keeps its own child-sized chrome but binds
-  the same hook: a ← button now sits left of Next (disabled on a
-  lesson's first step), and `LessonRunner` passes `onBack` through the
-  step components. Going back never rewinds results — stars only go up.
-- `/tones` binds ArrowRight to "Next word" only; the quiz draws at
-  random, so a Previous cannot exist there.
-- **Space/Enter = say it / try again** on microphone surfaces, via
-  `useRetryKey` in the same file: the kid SAY step always, and
-  `/practice`'s single MicPractice card via its `retryKey` prop. The
-  grown-up lesson pages render two mic cards and deliberately leave the
-  key unbound — one press must never open two mics. A focused button
-  still activates natively; the global handler skips those presses so
-  one key never fires twice.
+  the same hooks: ← / → drive Previous and Continue, and **R repeats
+  the step's own 🔊** via a new `onReplay` prop. Each step passes what
+  it means: MEET the word, MATCH the answer, SAY the sentence (which
+  also disarms the hands-free mic, exactly as tapping the gloss does),
+  BUILD the sentence when built by ear. An unsolved SWAP and a
+  build-from-English pass nothing and fall back to repeating the spoken
+  English cue — R always does something, because a key that is
+  sometimes dead is a key nobody uses.
+- `/tones`, `/sounds`, `/spelling` bind → to "Next word" (random draw,
+  so no Previous) and R to "Hear it again".
+- Both flashcard decks: Space/Enter reveals the card, R replays it.
+  Neither is bound before the flip — R would read the answer aloud. The
+  cards' local `onKeyDown` came off; two handlers meant two utterances.
+- `MicPractice` owns Space ("Say it!") and R ("Listen") only where a
+  page renders ONE card — its `retryKey` prop became `keyboard`, since
+  it now gates both. The grown-up lesson pages render two cards and
+  leave it off: one press must never drive both.
+
+Discoverability: `components/KeyHint.tsx` is the only thing that draws a
+keycap badge, so grown-up buttons read "🔊 Hear it again `R`". The kid
+path shows no badges — not because the child cannot read (they read
+English fine; it is Mandarin and Spanish they cannot, which is what the
+pictures are for) but because the lesson screen is a measured height
+budget. It carries the same information in `title` and
+`aria-keyshortcuts`, plus a ⌨️ button to the legend.
+
+**The legend.** `?` opens `components/ShortcutLegend.tsx`, mounted once
+in the root layout so every page has it. It lists nothing of its own:
+each hook registers what it bound while it is bound, and the legend
+renders that live set through `useSyncExternalStore`. So a key that
+does nothing here is never promised — an unflipped flashcard shows no
+`R`, the two-mic lesson pages show no Space — and each line reads in
+the binder's own words ("Space — Say it into the microphone"), because
+the hooks take an optional label. `?` toggles, Escape closes.
+
+`?` alone is only discoverable to someone who already knows the
+convention, so `components/LegendButton.tsx` — the only component that
+draws this control — puts a ⌨️ button in both grown-up navs, on the star
+path, and in the lesson header, where it shares the progress-bar row and
+therefore costs the step's height budget nothing. It hides itself under
+It is always shown, on every screen. It was briefly gated behind an
+`any-pointer: fine` media query to keep it off touch-only devices —
+which hid it on the reporter's real desktop, twice, while rendering
+fine in every browser available for testing. A control nobody can find
+is a worse outcome than a small `?` on a phone. Do not reintroduce a
+pointer-capability gate on a CONTROL without testing on the machine
+that reported the problem.
+
+It is a native `<dialog>`: Escape, the focus trap, and inerting the page
+behind come free. **Never put a display utility on it.** `hidden
+sm:block` overrides the UA's `dialog:not([open]) { display: none }`, and
+the panel then renders as a static box in the layout flow on every page
+wide enough to hit `sm:` — squeezing the step behind it — while `.open`
+still reads false in JS. That shipped for about ten minutes; the check
+that missed it asserted `.open` instead of computed `display`.
+
+**The two-arrow fix.** A lesson screen had a bare `←` at the top (exit
+to the map) and another bare `←` at the foot (back one step) — same
+glyph, one screen apart, different jobs. The top one is now 🗺️, which
+names where it actually goes; the only ← left on the screen is the one
+the ← key drives.
+
+## `short:` — sizing by height, not width (2026-08-23)
+
+Tailwind's `sm:`/`md:` scale on WIDTH, but this app is bounded by
+HEIGHT. A phone in landscape is 844×390: every `sm:` rule fires and
+inflates the chrome exactly where there is no room. Measured on a
+lesson step at that size, the header alone took 72px and the step
+content was left **108px** of 390 — so a BUILD step paged, and page one
+held the drop zone while the tiles the child is told to tap sat on page
+two.
+
+`app/globals.css` gains a `short:` variant (`max-height: 620px`, the
+same threshold `short-hide` already used) for rails that must SHRINK
+rather than vanish. Applied to the lesson header and StepShell's three
+rails, the same step now measures: header 44, pill 24, **content 266**,
+Next row 40 — and both a 2-word and a 5-word BUILD fit on one landscape
+screen with every tile visible and no pager at all.
+
+`scripts/fit-check.mjs` still reports 80/80 combinations fitting, 0
+window scrolls, 0 paged boxes overflowing without controls.
 
 ## What exists now
 

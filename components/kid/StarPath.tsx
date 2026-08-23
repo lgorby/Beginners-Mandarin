@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRetryKey } from "@/lib/useArrowNav";
+import { useActionKey } from "@/lib/shortcuts";
+import LegendButton from "@/components/LegendButton";
 import Paged from "@/components/Paged";
 import PicTile from "./PicTile";
 import ParentSettings from "./ParentSettings";
@@ -38,7 +39,7 @@ export default function StarPath() {
 
   // Enter/Space = the page's one primary action, the "Keep going" card.
   const router = useRouter();
-  useRetryKey(() => router.push(`/learn/${current}`));
+  useActionKey(() => router.push(`/learn/${current}`), "Start the lesson");
 
   return (
     // The map is a list of N lessons, so it is the one kid screen that
@@ -53,7 +54,8 @@ export default function StarPath() {
         >
           ← Home
         </Link>
-        <span className="ml-auto">
+        <span className="ml-auto flex items-center gap-1">
+          <LegendButton className="h-9 w-9 text-sm" />
           <ParentSettings />
         </span>
       </div>

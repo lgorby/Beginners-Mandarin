@@ -4,7 +4,8 @@ import { useState } from "react";
 import Panes from "@/components/Panes";
 import { speak } from "@/lib/speech";
 import { TONE_COLORS, TONE_DESCRIPTIONS } from "@/lib/pinyin";
-import { useArrowNav } from "@/lib/useArrowNav";
+import { useArrowNav, useReplayKey } from "@/lib/shortcuts";
+import KeyHint from "@/components/KeyHint";
 
 // The classic "ma" demonstration: same syllable, four meanings.
 const MA = [
@@ -47,10 +48,18 @@ export default function TonesPage() {
     setStreak(t === quizWord.tone ? streak + 1 : 0);
   };
 
-  // ArrowRight starts the quiz / plays the next word — the same key that
-  // means "next" everywhere else. There is no Previous: the quiz draws
-  // at random, so there is no history to go back to.
-  useArrowNav(undefined, nextQuiz);
+  // → starts the quiz / plays the next word — the same key that means
+  // "next" everywhere else. There is no Previous: the quiz draws at
+  // random, so there is no history to go back to. R hears the current
+  // word again, the same key as every other Listen in the app; it does
+  // not give the answer away, since guessing the tone is the exercise.
+  useArrowNav(undefined, nextQuiz, {
+    next: quizWord ? "Next word" : "Start the quiz",
+  });
+  useReplayKey(
+    quizWord ? () => speak(quizWord.zh, { rate: 0.8 }) : undefined,
+    "Hear the word again",
+  );
 
   const lesson = (
     <div className="space-y-2">
@@ -127,17 +136,21 @@ export default function TonesPage() {
         <button
           type="button"
           onClick={nextQuiz}
+          aria-keyshortcuts="ArrowRight"
           className="rounded-full bg-red-600 px-5 py-2.5 font-semibold text-white transition hover:bg-red-700 active:scale-95"
         >
           {quizWord ? "▶ Next word" : "▶ Start quiz"}
+          <KeyHint>→</KeyHint>
         </button>
         {quizWord && (
           <button
             type="button"
             onClick={() => speak(quizWord.zh, { rate: 0.8 })}
+            aria-keyshortcuts="R"
             className="rounded-full bg-zinc-100 px-4 py-2.5 text-sm font-medium transition hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700"
           >
             🔊 Hear it again
+            <KeyHint>R</KeyHint>
           </button>
         )}
         {streak > 1 && (

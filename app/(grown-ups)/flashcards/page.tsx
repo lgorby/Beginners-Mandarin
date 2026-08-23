@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import KeyHint from "@/components/KeyHint";
 import Paged from "@/components/Paged";
 import PinyinText from "@/components/PinyinText";
 import SpeakButton from "@/components/SpeakButton";
 import { speak } from "@/lib/speech";
+import { useActionKey, useReplayKey } from "@/lib/shortcuts";
 import {
   getSrsSessionServerSnapshot,
   getSrsSessionSnapshot,
@@ -40,6 +42,16 @@ export default function FlashcardsPage() {
     setFlipped(true);
     speak(current.zh, { rate: 0.85 });
   };
+
+  // Space/Enter reveals the card — this screen's one primary action —
+  // and R replays it, the same keys as everywhere else. Both are
+  // unbound before the flip: R would read the Mandarin answer aloud
+  // while the learner is still trying to recall it.
+  useActionKey(current && !flipped ? flip : undefined, "Reveal the answer");
+  useReplayKey(
+    current && flipped ? () => speak(current.zh, { rate: 0.85 }) : undefined,
+    "Hear the word again"
+  );
 
   const learned = learnedCount(session.store);
 
@@ -82,7 +94,9 @@ export default function FlashcardsPage() {
             role="button"
             tabIndex={0}
             onClick={() => !flipped && flip()}
-            onKeyDown={(e) => e.key === "Enter" && !flipped && flip()}
+            // No local onKeyDown: useActionKey above already answers
+            // Enter/Space for this screen, and a second handler firing
+            // on the focused card spoke the word twice.
             className="flex min-h-0 w-full flex-1 cursor-pointer flex-col rounded-3xl border border-zinc-200 bg-white p-4 text-center shadow-sm transition hover:shadow-md sm:p-6 dark:border-zinc-800 dark:bg-zinc-900"
           >
             {/* A flipped card on a phone in landscape is taller than its
@@ -107,12 +121,13 @@ export default function FlashcardsPage() {
                   onClick={(e) => e.stopPropagation()}
                   role="presentation"
                 >
-                  <SpeakButton text={current.zh} showSlow />
+                  <SpeakButton text={current.zh} showSlow shortcut />
                 </div>
               </div>
             ) : (
               <p className="mt-4 text-sm text-zinc-400">
                 Say it in Mandarin, then tap to reveal
+                <KeyHint>Space</KeyHint>
               </p>
             )}
             </div>

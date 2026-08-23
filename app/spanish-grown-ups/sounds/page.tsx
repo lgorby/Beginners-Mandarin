@@ -4,7 +4,8 @@ import { useState } from "react";
 import Panes from "@/components/Panes";
 import { speak } from "@/lib/speech";
 import { LANGUAGES } from "@/lib/languages";
-import { useArrowNav } from "@/lib/useArrowNav";
+import { useArrowNav, useReplayKey } from "@/lib/shortcuts";
+import KeyHint from "@/components/KeyHint";
 
 // The Spanish twin of the tones page: the small set of sound rules that
 // unlocks all Spanish spelling, then an ear-training quiz on the two
@@ -87,9 +88,17 @@ export default function SoundsPage() {
     setStreak(i === quiz.said ? streak + 1 : 0);
   };
 
-  // ArrowRight starts the quiz / plays the next word — the same key that
-  // means "next" everywhere else. Random draw, so there is no Previous.
-  useArrowNav(undefined, nextQuiz);
+  // → starts the quiz / plays the next word — the same key that means
+  // "next" everywhere else. Random draw, so there is no Previous. R
+  // hears the spoken word again: telling the pair apart by ear IS the
+  // exercise, so repeating it gives nothing away.
+  useArrowNav(undefined, nextQuiz, {
+    next: quiz ? "Next word" : "Start the quiz",
+  });
+  useReplayKey(
+    quiz ? () => sayEs(quiz.pair[quiz.said].text) : undefined,
+    "Hear the word again",
+  );
 
   const vowels = (
     <div>
@@ -165,17 +174,21 @@ export default function SoundsPage() {
         <button
           type="button"
           onClick={nextQuiz}
+          aria-keyshortcuts="ArrowRight"
           className="rounded-full bg-emerald-600 px-5 py-2.5 font-semibold text-white transition hover:bg-emerald-700 active:scale-95"
         >
           {quiz ? "▶ Next word" : "▶ Start quiz"}
+          <KeyHint>→</KeyHint>
         </button>
         {quiz && (
           <button
             type="button"
             onClick={() => sayEs(quiz.pair[quiz.said].text)}
+            aria-keyshortcuts="R"
             className="rounded-full bg-zinc-100 px-4 py-2.5 text-sm font-medium transition hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700"
           >
             🔊 Hear it again
+            <KeyHint>R</KeyHint>
           </button>
         )}
         {streak > 1 && (

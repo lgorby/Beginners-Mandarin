@@ -38,6 +38,32 @@ body {
 }
 
 /*
+ * `short:` — a variant for the same short screen short-hide targets,
+ * for things that must SHRINK rather than vanish.
+ *
+ * Tailwind's own sm:/md: scale on WIDTH, but this app is bounded by
+ * HEIGHT: a phone in landscape is 844px wide and 390px tall, so every
+ * sm: rule fires and inflates the chrome exactly where there is no
+ * room. Measured on that viewport, the lesson header alone took 72px
+ * of 390 and the step content was left 108px. `short:` is how a rail
+ * says "not on a screen this short".
+ */
+@custom-variant short {
+  @media (max-height: 620px) {
+    @slot;
+  }
+}
+
+/*
+ * There was a `haskeys:` variant here (`any-pointer: fine`) to keep the
+ * keyboard-legend button off touch-only devices. It is gone: it hid the
+ * button on a real desktop while every browser I could test showed it,
+ * and a control nobody can find is a worse outcome than a small "?" on
+ * a phone. Do not reintroduce a pointer-capability gate on a CONTROL
+ * without testing on the machine that reported the problem.
+ */
+
+/*
  * Whole nice-to-have BLOCKS (a preview grid, a decorative sample row) —
  * a bigger thing than short-hide's sentence, so it gives up sooner. A
  * 1366x768 laptop has ~640px of usable height and lands here.

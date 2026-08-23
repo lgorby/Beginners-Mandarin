@@ -21,6 +21,15 @@ export interface Language {
   /** What separates word tiles when a sentence is spoken or scored. */
   joiner: string;
   /**
+   * How many syllables a "Now you say it" target must reach before it
+   * is broken into pieces to echo first (lib/sayPieces.ts). Mandarin is
+   * 2: every syllable is an unfamiliar sound carrying a tone, and 学生
+   * defeats a beginner as surely as a whole sentence does. Spanish is
+   * 3: it is spelled the way it sounds and the child already reads
+   * English, so "gato" is one look — but "estudiante" is not.
+   */
+  sayLadderFrom: number;
+  /**
    * Wraps a spoken sentence that asks a question. Spanish marks a
    * question by intonation alone, so the TTS needs ¿…? to rise;
    * Mandarin's question is the word 吗 and needs nothing.
@@ -69,6 +78,7 @@ export const LANGUAGES: Record<LangCode, Language> = {
     speechLang: "zh-CN",
     recognitionLang: "zh-CN",
     joiner: "",
+    sayLadderFrom: 2,
     grownUpsPath: "/mandarin-grown-ups",
     grownUpsLabel: "Tones, dictionary, writing & more →",
   },
@@ -81,6 +91,7 @@ export const LANGUAGES: Record<LangCode, Language> = {
     speechLang: "es-MX",
     recognitionLang: "es-MX",
     joiner: " ",
+    sayLadderFrom: 3,
     wrapQuestion: (s) => `¿${s}?`,
     voicePack: "Spanish (Mexico)",
     // Any Latin American voice beats a European one; es-US and es-419

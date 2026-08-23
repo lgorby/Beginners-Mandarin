@@ -18,7 +18,7 @@ import Paged from "./Paged";
  * components/Paged.tsx) — the tabs and the page chrome never move.
  *
  * Arrow keys are deliberately NOT bound: several of these pages already
- * give ArrowRight to "next quiz word" via lib/useArrowNav.ts.
+ * give ArrowRight to "next quiz word" via lib/shortcuts.ts.
  */
 
 export interface Pane {

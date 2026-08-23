@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useArrowNav } from "@/lib/useArrowNav";
+import { useArrowNav } from "@/lib/shortcuts";
 
 /**
  * The grown-up section's Previous/Next row: Previous on the left, Next
- * on the right, optional counter between, ArrowLeft/ArrowRight bound via
- * lib/useArrowNav.ts. The ONLY component that renders this row, so every
+ * on the right, optional counter between, ← and → bound via
+ * lib/shortcuts.ts. The ONLY component that renders this row, so every
  * grown-up pager looks and behaves the same. (The kid path's StepShell
  * keeps its own child-sized chrome and shares the same hook instead.)
  *
@@ -33,7 +33,12 @@ export default function PagerNav({
   const activate = (t?: PagerTarget) =>
     t && (t.onClick ?? (t.href ? () => router.push(t.href!) : undefined));
 
-  useArrowNav(activate(prev), activate(next));
+  // The legend should read the way the buttons read, defaults included —
+  // "Previous", not a vaguer word for the same move.
+  useArrowNav(activate(prev), activate(next), {
+    prev: prev?.label ?? "Previous",
+    next: next?.label ?? "Next",
+  });
 
   const prevClass =
     "rounded-full bg-zinc-100 px-4 py-2 text-sm font-medium transition hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700";

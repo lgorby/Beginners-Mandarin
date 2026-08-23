@@ -539,8 +539,12 @@ export function recognizeAttempt(
     }) => void;
     error: (code: string) => void;
     ended: () => void;
-    /** Lifecycle, straight from the recognizer's own events — the only
-     *  honest signal of whether a session really opened and heard you. */
+    /** Lifecycle, from the recognizer's own events — the only honest
+     *  signal of whether a session really opened and heard you. Each
+     *  phase fires at most ONCE per attempt: a silent restart re-runs
+     *  the browser's whole lifecycle, but to the caller the attempt
+     *  never stopped listening, and a repeated "mic" would ring the
+     *  "speak now" ding into a child already mid-word. */
     phase?: (p: "session" | "mic" | "sound" | "speech") => void;
   },
   newRecognizer: (lang: string) => SpeechRecognition | null = getRecognizer,
@@ -564,6 +568,16 @@ export function recognizeAttempt(
   let restarts = 0;
   let startedAt = 0;
 
+  // Announce each phase once per logical attempt, however many browser
+  // sessions it takes. Deduped here, not in the callers: everyone who
+  // dings on "mic" (SayStep, MicPractice) would need the same guard.
+  const announced = new Set<"session" | "mic" | "sound" | "speech">();
+  const announce = (p: "session" | "mic" | "sound" | "speech") => {
+    if (announced.has(p)) return;
+    announced.add(p);
+    cb.phase?.(p);
+  };
+
   const finish = () => {
     if (pendingError) cb.error(pendingError);
     cb.ended();
@@ -573,23 +587,23 @@ export function recognizeAttempt(
   const wire = (r: SpeechRecognition, n: number) => {
     r.onstart = () => {
       trace(`#${n} session open`);
-      if (!aborted) cb.phase?.("session");
+      if (!aborted) announce("session");
     };
     r.onaudiostart = () => {
       trace(`#${n} mic open`);
-      if (!aborted) cb.phase?.("mic");
+      if (!aborted) announce("mic");
     };
     r.onsoundstart = () => {
       trace(`#${n} sound heard`);
       if (aborted) return;
       best = { ...best, heardSound: true };
-      cb.phase?.("sound");
+      announce("sound");
     };
     r.onspeechstart = () => {
       trace(`#${n} speech heard`);
       if (aborted) return;
       best = { ...best, heardSound: true };
-      cb.phase?.("speech");
+      announce("speech");
     };
     r.onresult = (e) => {
       if (aborted) return;

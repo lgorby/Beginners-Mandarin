@@ -21,7 +21,22 @@ export function speakWord(
   text: string,
   opts?: { onDone?: () => void }
 ): void {
-  speak(text, { ...opts, ...voiceOpts(languageOf([text])) });
+  speakText(text, languageOf([text]), opts);
+}
+
+/**
+ * Speak text in a language given outright, for the one thing the
+ * curriculum cannot look up: a piece of a word. A bare character or a
+ * syllable is not a word ref — sayPieces() breaks hard targets into
+ * them, and getWord() would throw on every one. Anything that HAS a ref
+ * should use speakWord and let the ref name its language.
+ */
+export function speakText(
+  text: string,
+  language: Language,
+  opts?: { onDone?: () => void }
+): void {
+  speak(text, { ...opts, ...voiceOpts(language) });
 }
 
 /**

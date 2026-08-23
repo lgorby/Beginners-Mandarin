@@ -31,6 +31,7 @@ export default function MatchStep({
       kind="MATCH"
       canContinue={solved}
       onBack={onBack}
+      onReplay={() => speakWord(step.answer)}
       onContinue={() => onDone({ correct: !missed, spoken: false })}
     >
       <button
@@ -38,6 +39,8 @@ export default function MatchStep({
         onClick={() => speakWord(step.answer)}
         className="shrink-0 rounded-full bg-red-50 px-5 py-3 text-3xl sm:px-8 sm:py-5 sm:text-5xl dark:bg-red-950"
         aria-label="Play the word again"
+        aria-keyshortcuts="R"
+        title="Play the word again (R)"
       >
         🔊
       </button>

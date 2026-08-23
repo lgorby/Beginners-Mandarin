@@ -74,7 +74,7 @@ export default function SpanishPracticePage() {
           target={item.text}
           en={item.en}
           lang="es"
-          retryKey
+          keyboard
         />
       </Paged>
 
