@@ -57,6 +57,7 @@ export default function LessonRunner({ lessonId }: { lessonId: string }) {
     stars !== null
       ? () => router.push(next ? `/learn/${next.id}` : "/learn")
       : undefined,
+    next ? "Keep going" : "Back to the map",
   );
 
   // Deep-linking a lesson pulls the whole path into its language, so
@@ -130,7 +131,9 @@ export default function LessonRunner({ lessonId }: { lessonId: string }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-3 px-3 py-2 sm:px-4 sm:py-3">
+      {/* short: keeps this rail off the step's height budget on a
+          landscape phone, where sm: would otherwise inflate it. */}
+      <div className="flex shrink-0 items-center gap-3 px-3 py-2 sm:px-4 sm:py-3 short:gap-2 short:py-1">
         {/* Leaving the lesson is NOT "back one step", so it must not
             wear the same ← as StepShell's Previous button at the foot
             of the very same screen — two identical arrows, one step
@@ -141,7 +144,7 @@ export default function LessonRunner({ lessonId }: { lessonId: string }) {
           href="/learn"
           aria-label="Leave the lesson and go back to the map"
           title="Back to the map"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-4 border-zinc-200 bg-white text-lg shadow-sm sm:h-12 sm:w-12 sm:text-xl dark:border-zinc-700 dark:bg-zinc-900"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-4 border-zinc-200 bg-white text-lg shadow-sm sm:h-12 sm:w-12 sm:text-xl short:h-9 short:w-9 short:border-2 short:text-base dark:border-zinc-700 dark:bg-zinc-900"
         >
           <span aria-hidden>🗺️</span>
         </Link>

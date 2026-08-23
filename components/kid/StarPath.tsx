@@ -38,7 +38,7 @@ export default function StarPath() {
 
   // Enter/Space = the page's one primary action, the "Keep going" card.
   const router = useRouter();
-  useActionKey(() => router.push(`/learn/${current}`));
+  useActionKey(() => router.push(`/learn/${current}`), "Start the lesson");
 
   return (
     // The map is a list of N lessons, so it is the one kid screen that

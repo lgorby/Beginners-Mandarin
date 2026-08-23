@@ -79,8 +79,13 @@ export default function SpellingPage() {
   // → starts the quiz / plays the next word — the same key that means
   // "next" everywhere else. Random draw, so there is no Previous. R
   // hears the word again: placing the stress by ear IS the exercise.
-  useArrowNav(undefined, nextQuiz);
-  useReplayKey(quiz ? () => sayEs(wordOf(quiz)) : undefined);
+  useArrowNav(undefined, nextQuiz, {
+    next: quiz ? "Next word" : "Start the quiz",
+  });
+  useReplayKey(
+    quiz ? () => sayEs(wordOf(quiz)) : undefined,
+    "Hear the word again",
+  );
 
   const rules = (
     <div className="space-y-3">

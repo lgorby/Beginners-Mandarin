@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { shortcutFor, type KeyPress } from "@/lib/shortcuts";
+import {
+  SHORTCUT_KEYS,
+  getShortcutsServerSnapshot,
+  getShortcutsSnapshot,
+  shortcutFor,
+  type KeyPress,
+  type Shortcut,
+} from "@/lib/shortcuts";
 
 // The key map is the whole point of lib/shortcuts.ts: one meaning per
 // key, everywhere in the app. These tests are what stop a future page
@@ -27,8 +34,19 @@ describe("shortcutFor", () => {
     expect(shortcutFor(press("R"))).toBe("replay");
   });
 
+  it("maps ? to the shortcut legend", () => {
+    expect(shortcutFor(press("?"))).toBe("help");
+  });
+
+  // "?" is Shift+/ on a US layout, so the press ALWAYS arrives with
+  // Shift held. Excluding it the way every other key excludes Shift
+  // would make the legend unreachable on most keyboards.
+  it("accepts ? even though Shift is held to type it", () => {
+    expect(shortcutFor(press("?", { shiftKey: true }))).toBe("help");
+  });
+
   it("claims no other key", () => {
-    for (const key of ["a", "Escape", "Tab", "ArrowUp", "1", "?"]) {
+    for (const key of ["a", "Escape", "Tab", "ArrowUp", "1", "/"]) {
       expect(shortcutFor(press(key)), key).toBeNull();
     }
   });
@@ -37,7 +55,7 @@ describe("shortcutFor", () => {
   // "r" into it must never replay audio.
   it("leaves every key alone while typing in a field", () => {
     for (const tag of ["INPUT", "TEXTAREA", "SELECT"]) {
-      for (const key of ["ArrowLeft", "ArrowRight", " ", "Enter", "r"]) {
+      for (const key of ["ArrowLeft", "ArrowRight", " ", "Enter", "r", "?"]) {
         expect(shortcutFor(press(key, { targetTag: tag })), `${tag} ${key}`)
           .toBeNull();
       }
@@ -77,5 +95,39 @@ describe("shortcutFor", () => {
     expect(shortcutFor(press("ArrowRight", { targetTag: "BUTTON" }))).toBe(
       "next"
     );
+  });
+});
+
+describe("the legend's data", () => {
+  const ALL: Shortcut[] = ["prev", "next", "action", "replay", "help"];
+
+  it("names a key for every shortcut the map can return", () => {
+    for (const s of ALL) {
+      expect(SHORTCUT_KEYS[s], s).toBeTruthy();
+    }
+    expect(Object.keys(SHORTCUT_KEYS).sort()).toEqual([...ALL].sort());
+  });
+
+  it("writes each key the way the map reads it", () => {
+    // The legend must not teach a key the app does not answer to.
+    expect(shortcutFor({ key: "?" })).toBe("help");
+    expect(shortcutFor({ key: "r" })).toBe("replay");
+    expect(shortcutFor({ key: " " })).toBe("action");
+    expect(SHORTCUT_KEYS.help).toBe("?");
+    expect(SHORTCUT_KEYS.replay).toBe("R");
+    expect(SHORTCUT_KEYS.action).toBe("Space");
+  });
+
+  // A server render knows nothing about a keyboard, and the snapshot it
+  // returns must be reference-stable or useSyncExternalStore loops.
+  it("gives the server an empty, stable snapshot", () => {
+    expect(getShortcutsServerSnapshot()).toEqual([]);
+    expect(getShortcutsServerSnapshot()).toBe(getShortcutsServerSnapshot());
+  });
+
+  it("lists nothing until something binds", () => {
+    // No component has mounted in this process, so nothing is bound.
+    expect(getShortcutsSnapshot()).toEqual([]);
+    expect(getShortcutsSnapshot()).toBe(getShortcutsSnapshot());
   });
 });

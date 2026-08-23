@@ -50,8 +50,8 @@ export default function SpanishFlashcardsPage() {
 
   // Same keys as the Mandarin deck: Space/Enter reveals, R replays, and
   // neither is bound before the flip — R would speak the answer.
-  useActionKey(current && !flipped ? flip : undefined);
-  useReplayKey(current && flipped ? say : undefined);
+  useActionKey(current && !flipped ? flip : undefined, "Reveal the answer");
+  useReplayKey(current && flipped ? say : undefined, "Hear the word again");
 
   const learned = learnedCount(session.store);
 

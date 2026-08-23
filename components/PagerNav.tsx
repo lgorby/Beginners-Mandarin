@@ -33,7 +33,12 @@ export default function PagerNav({
   const activate = (t?: PagerTarget) =>
     t && (t.onClick ?? (t.href ? () => router.push(t.href!) : undefined));
 
-  useArrowNav(activate(prev), activate(next));
+  // The legend should read the way the buttons read, defaults included —
+  // "Previous", not a vaguer word for the same move.
+  useArrowNav(activate(prev), activate(next), {
+    prev: prev?.label ?? "Previous",
+    next: next?.label ?? "Next",
+  });
 
   const prevClass =
     "rounded-full bg-zinc-100 px-4 py-2 text-sm font-medium transition hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700";

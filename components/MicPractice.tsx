@@ -193,11 +193,15 @@ export default function MicPractice({
   // Space/Enter = Say it! / try again, R = Listen — where this is the
   // page's only mic. Replay is unbound while listening: the recognizer
   // would hear the speakers, not the learner.
-  useActionKey(keyboard && supported && !listening ? start : undefined);
+  useActionKey(
+    keyboard && supported && !listening ? start : undefined,
+    "Say it into the microphone"
+  );
   useReplayKey(
     keyboard && !listening
       ? () => speak(target, { rate: 0.85, ...speakOpts })
-      : undefined
+      : undefined,
+    "Listen to the phrase"
   );
 
   const startRecording = async () => {

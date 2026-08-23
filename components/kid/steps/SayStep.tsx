@@ -167,7 +167,10 @@ export default function SayStep({
   // or when this browser cannot score speech at all. (R hears the
   // sentence again — wired through StepShell's onReplay below, which
   // disarms the hands-free mic exactly as tapping the gloss does.)
-  useActionKey(supported && !listening ? listen : undefined);
+  useActionKey(
+    supported && !listening ? listen : undefined,
+    "Say it into the microphone",
+  );
 
   // Speak the word, then open the mic hands-free: hear it, echo it — no
   // button on the first go. Waits for the TTS to actually finish, opens

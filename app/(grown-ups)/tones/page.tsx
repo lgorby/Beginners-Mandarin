@@ -53,8 +53,13 @@ export default function TonesPage() {
   // random, so there is no history to go back to. R hears the current
   // word again, the same key as every other Listen in the app; it does
   // not give the answer away, since guessing the tone is the exercise.
-  useArrowNav(undefined, nextQuiz);
-  useReplayKey(quizWord ? () => speak(quizWord.zh, { rate: 0.8 }) : undefined);
+  useArrowNav(undefined, nextQuiz, {
+    next: quizWord ? "Next word" : "Start the quiz",
+  });
+  useReplayKey(
+    quizWord ? () => speak(quizWord.zh, { rate: 0.8 }) : undefined,
+    "Hear the word again",
+  );
 
   const lesson = (
     <div className="space-y-2">

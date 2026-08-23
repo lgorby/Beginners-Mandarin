@@ -78,6 +78,11 @@ what stops a future page teaching a key a second meaning:
 | ← / → | Previous / Next | `useArrowNav` |
 | Space / Enter | This screen's main action | `useActionKey` |
 | **R** | **Repeat the audio** | `useReplayKey` |
+| **?** | **Show the shortcut legend** | `useHelpKey` |
+
+`?` is the one shortcut a held Shift does not disqualify — it *is*
+Shift+/ on most layouts, so excluding it would make the legend
+unreachable.
 
 Presses that are never ours: a held modifier (Alt+Left stays the
 browser's Back, Ctrl+R stays reload), anything typed into a field (the
@@ -115,11 +120,48 @@ keycap badge, so grown-up buttons read "🔊 Hear it again `R`". The kid
 path shows no badges — it is built for a pre-reader — and carries the
 same information in `title` and `aria-keyshortcuts`.
 
+**The legend.** `?` opens `components/ShortcutLegend.tsx`, mounted once
+in the root layout so every page has it. It lists nothing of its own:
+each hook registers what it bound while it is bound, and the legend
+renders that live set through `useSyncExternalStore`. So a key that
+does nothing here is never promised — an unflipped flashcard shows no
+`R`, the two-mic lesson pages show no Space — and each line reads in
+the binder's own words ("Space — Say it into the microphone"), because
+the hooks take an optional label. `?` toggles, Escape closes.
+
+It is a native `<dialog>`: Escape, the focus trap, and inerting the page
+behind come free. **Never put a display utility on it.** `hidden
+sm:block` overrides the UA's `dialog:not([open]) { display: none }`, and
+the panel then renders as a static box in the layout flow on every page
+wide enough to hit `sm:` — squeezing the step behind it — while `.open`
+still reads false in JS. That shipped for about ten minutes; the check
+that missed it asserted `.open` instead of computed `display`.
+
 **The two-arrow fix.** A lesson screen had a bare `←` at the top (exit
 to the map) and another bare `←` at the foot (back one step) — same
 glyph, one screen apart, different jobs. The top one is now 🗺️, which
 names where it actually goes; the only ← left on the screen is the one
 the ← key drives.
+
+## `short:` — sizing by height, not width (2026-08-23)
+
+Tailwind's `sm:`/`md:` scale on WIDTH, but this app is bounded by
+HEIGHT. A phone in landscape is 844×390: every `sm:` rule fires and
+inflates the chrome exactly where there is no room. Measured on a
+lesson step at that size, the header alone took 72px and the step
+content was left **108px** of 390 — so a BUILD step paged, and page one
+held the drop zone while the tiles the child is told to tap sat on page
+two.
+
+`app/globals.css` gains a `short:` variant (`max-height: 620px`, the
+same threshold `short-hide` already used) for rails that must SHRINK
+rather than vanish. Applied to the lesson header and StepShell's three
+rails, the same step now measures: header 44, pill 24, **content 266**,
+Next row 40 — and both a 2-word and a 5-word BUILD fit on one landscape
+screen with every tile visible and no pager at all.
+
+`scripts/fit-check.mjs` still reports 80/80 combinations fitting, 0
+window scrolls, 0 paged boxes overflowing without controls.
 
 ## What exists now
 

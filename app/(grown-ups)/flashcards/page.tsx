@@ -47,9 +47,10 @@ export default function FlashcardsPage() {
   // and R replays it, the same keys as everywhere else. Both are
   // unbound before the flip: R would read the Mandarin answer aloud
   // while the learner is still trying to recall it.
-  useActionKey(current && !flipped ? flip : undefined);
+  useActionKey(current && !flipped ? flip : undefined, "Reveal the answer");
   useReplayKey(
-    current && flipped ? () => speak(current.zh, { rate: 0.85 }) : undefined
+    current && flipped ? () => speak(current.zh, { rate: 0.85 }) : undefined,
+    "Hear the word again"
   );
 
   const learned = learnedCount(session.store);

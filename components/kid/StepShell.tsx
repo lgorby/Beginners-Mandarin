@@ -57,8 +57,11 @@ export default function StepShell({
   const line = spokenCue ? `${copy.text} ${spokenCue}` : copy.text;
   const replay = onReplay ?? (() => speakEnglish(line));
 
-  useArrowNav(onBack, canContinue ? onContinue : undefined);
-  useReplayKey(replay);
+  useArrowNav(onBack, canContinue ? onContinue : undefined, {
+    prev: "Back one step",
+    next: continueLabel === "Skip" ? "Skip this step" : "Next step",
+  });
+  useReplayKey(replay, "Hear it again");
 
   // Speak the instruction so a pre-reader can follow the app.
   useEffect(() => {
@@ -66,11 +69,11 @@ export default function StepShell({
   }, [line, narrate]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-2 px-3 py-2 sm:gap-4 sm:px-4 sm:py-4">
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-between gap-2 px-3 py-2 sm:gap-4 sm:px-4 sm:py-4 short:gap-1 short:py-1">
       <button
         type="button"
         onClick={() => speakEnglish(line)}
-        className="flex shrink-0 items-center gap-2 rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold sm:px-4 sm:py-2 sm:text-lg dark:bg-zinc-800"
+        className="flex shrink-0 items-center gap-2 rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold sm:px-4 sm:py-2 sm:text-lg short:py-0.5 short:text-sm dark:bg-zinc-800"
       >
         <span aria-hidden>{copy.icon}</span>
         {copy.text}
@@ -94,7 +97,7 @@ export default function StepShell({
           aria-label="Back to the last step"
           aria-keyshortcuts="ArrowLeft"
           title="Back one step (←)"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-4 border-zinc-200 bg-white text-xl font-bold transition active:scale-95 disabled:opacity-30 sm:h-16 sm:w-16 sm:text-2xl dark:border-zinc-700 dark:bg-zinc-900"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-4 border-zinc-200 bg-white text-xl font-bold transition active:scale-95 disabled:opacity-30 sm:h-16 sm:w-16 sm:text-2xl short:h-10 short:w-10 short:text-lg dark:border-zinc-700 dark:bg-zinc-900"
         >
           ←
         </button>
@@ -104,7 +107,7 @@ export default function StepShell({
           disabled={!canContinue}
           aria-keyshortcuts="ArrowRight"
           title={`${continueLabel} (→)`}
-          className="flex-1 rounded-full bg-red-600 px-6 py-3 text-lg font-bold text-white transition active:scale-95 disabled:bg-zinc-300 sm:px-8 sm:py-4 sm:text-xl dark:disabled:bg-zinc-700"
+          className="flex-1 rounded-full bg-red-600 px-6 py-3 text-lg font-bold text-white transition active:scale-95 disabled:bg-zinc-300 sm:px-8 sm:py-4 sm:text-xl short:py-2 short:text-base dark:disabled:bg-zinc-700"
         >
           {continueLabel}
         </button>

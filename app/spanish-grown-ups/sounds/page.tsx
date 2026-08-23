@@ -92,8 +92,13 @@ export default function SoundsPage() {
   // "next" everywhere else. Random draw, so there is no Previous. R
   // hears the spoken word again: telling the pair apart by ear IS the
   // exercise, so repeating it gives nothing away.
-  useArrowNav(undefined, nextQuiz);
-  useReplayKey(quiz ? () => sayEs(quiz.pair[quiz.said].text) : undefined);
+  useArrowNav(undefined, nextQuiz, {
+    next: quiz ? "Next word" : "Start the quiz",
+  });
+  useReplayKey(
+    quiz ? () => sayEs(quiz.pair[quiz.said].text) : undefined,
+    "Hear the word again",
+  );
 
   const vowels = (
     <div>

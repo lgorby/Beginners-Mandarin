@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import ShortcutLegend from "@/components/ShortcutLegend";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -34,6 +35,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       */}
       <body className="flex h-dvh flex-col overflow-hidden bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
         {children}
+        {/* "?" on every page, because every page is inside this layout.
+            A <dialog> is out of flow, so it costs the fit-to-viewport
+            layout above exactly nothing. */}
+        <ShortcutLegend />
       </body>
     </html>
   );
