@@ -62,6 +62,47 @@ Stop-Process -Id (Get-NetTCPConnection -LocalPort 3000 -State Listen).OwningProc
 phone over LAN needs extra setup (allowed dev origins, an insecure-
 origin flag for the mic) — see `docs/HANDOFF-2026-08-21-fit-to-viewport.md`.
 
+## Hearing the app (real speech recognition)
+
+Nothing here can speak and headless has no microphone, so stubbing
+`SpeechRecognition` tests our code but never the thing that actually goes
+wrong. `hear.mjs` replaces the browser's microphone with a WAV file
+(Chromium's `--use-file-for-fake-audio-capture`) and reports what the
+recognizer wrote down and what the SAY step scored it.
+
+```powershell
+powershell -File .claude/skills/run-beginners-mandarin/make-wavs.ps1 -ListVoices
+powershell -File .claude/skills/run-beginners-mandarin/make-wavs.ps1 -Words "té,tay,the,day"
+node .claude/skills/run-beginners-mandarin/hear.mjs .claude/skills/run-beginners-mandarin/wav
+```
+
+`hear.mjs <wav-dir-or-file> [lessonId] [stepIndex]` — defaults to the
+SAY(té) step of the Spanish `bebo` lesson (step 10). It launches HEADED
+and one browser per file, because the fake capture device is a launch
+flag and recognition is a cloud service. Allow ~15s per file.
+
+**`make-wavs.ps1` can only speak with the voices this machine has.** With
+no Spanish voice installed it produces an ENGLISH reading of a Spanish
+word — which is worth having, because that is exactly what the app plays
+to the child in that situation.
+
+## Voices are a real failure mode, and a silent one
+
+Check what the browser actually has before debugging any pronunciation
+complaint:
+
+```powershell
+Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Speech_OneCore\Voices\Tokens' |
+  ForEach-Object { (Get-ItemProperty $_.PSPath).'(default)' }
+```
+
+If there is no `zh-CN` voice the Mandarin course is **silent** — an
+en-US voice hands hanzi back as a ~100ms no-op utterance, against
+~1400ms for real speech. If there is no `es-MX` voice, Spanish is read
+by an English voice, so the child copies the wrong sounds and
+recognition then fails on what they say back. Neither looks like a bug
+from the outside. See `docs/HANDOFF-2026-08-23-voices-and-timing.md`.
+
 ## Build
 
 Stop the dev server first — it shares `.next/` with the build and the

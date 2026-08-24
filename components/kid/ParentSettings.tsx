@@ -76,10 +76,23 @@ export default function ParentSettings() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Settings for grown-ups"
-        className="shrink-0 rounded-full bg-white/90 p-2 text-lg shadow-sm dark:bg-zinc-800/90"
+        aria-label={
+          voiceInstalled
+            ? "Settings for grown-ups"
+            : "Settings for grown-ups — no voice installed for this language"
+        }
+        className="relative shrink-0 rounded-full bg-white/90 p-2 text-lg shadow-sm dark:bg-zinc-800/90"
       >
         ⚙️
+        {/* A warning nobody opens the sheet to find is not a warning.
+            Silence is the one fault a child cannot describe, so the dot
+            is the only thing on the map that says "look in here". */}
+        {!voiceInstalled && (
+          <span
+            aria-hidden
+            className="absolute top-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-amber-500 dark:border-zinc-800"
+          />
+        )}
       </button>
 
       {open && (
@@ -101,25 +114,40 @@ export default function ParentSettings() {
               </div>
             </div>
 
-            {language.voicePack && !voiceInstalled && (
+            {/* NOT gated on voicePack. Mandarin had no pack name, so a
+                machine with no Chinese voice said nothing at all — and an
+                English voice hands hanzi back as silence, which is the
+                one failure a child cannot report. A warning that needs a
+                field to be filled in is a warning that goes missing. */}
+            {!voiceInstalled && (
               <p className="mt-4 rounded-2xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-                🔇 No {language.name} voice is installed, so a stand-in voice
-                reads the words — they will sound wrong until one is added. In
-                Windows: Settings → Time &amp; Language → Speech → Add voices →{" "}
-                <strong>{language.voicePack}</strong>, then restart the browser.
+                🔇 No {language.name} voice is installed. Words are read by a
+                stand-in voice, so they sound wrong — and{" "}
+                {language.code === "zh" ? "characters" : "some words"} may not
+                be read aloud at all.
+                {language.voicePack ? (
+                  <>
+                    {" "}
+                    In Windows: Settings → Time &amp; Language → Speech → Add
+                    voices → <strong>{language.voicePack}</strong>, then restart
+                    the browser.
+                  </>
+                ) : null}
               </p>
             )}
 
-            {language.voicePack && voiceWarning === "install" && (
-              <p className="mt-4 rounded-2xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-                🗣️ Only a European {language.name} voice is installed, so words
-                sound Castilian (&ldquo;gracias&rdquo; like
-                &ldquo;grathias&rdquo;) — this course teaches Latin American{" "}
-                {language.name}. In Windows: Settings → Time &amp; Language →
-                Speech → Add voices → <strong>{language.voicePack}</strong>,
-                then restart the browser.
-              </p>
-            )}
+            {language.voicePack &&
+              voiceInstalled &&
+              voiceWarning === "install" && (
+                <p className="mt-4 rounded-2xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                  🗣️ Only a European {language.name} voice is installed, so
+                  words sound Castilian (&ldquo;gracias&rdquo; like
+                  &ldquo;grathias&rdquo;) — this course teaches Latin American{" "}
+                  {language.name}. In Windows: Settings → Time &amp; Language →
+                  Speech → Add voices → <strong>{language.voicePack}</strong>,
+                  then restart the browser.
+                </p>
+              )}
 
             {language.voicePack && voiceWarning === "picker" && (
               <p className="mt-4 rounded-2xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">

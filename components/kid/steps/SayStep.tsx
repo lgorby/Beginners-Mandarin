@@ -282,9 +282,15 @@ export default function SayStep({
           if (!autoArmed.current || !hasSpeechRecognition()) return;
           if (!(await micPermissionGranted())) return;
           if (!autoArmed.current) return; // disarmed while we awaited
+          // Measured on this machine: speechSynthesis 'end' fires, then
+          // the browser itself takes ~650ms to actually open the mic —
+          // so the child gets a window where nobody is listening. At
+          // 350ms that window was 1010ms, long enough to say a whole
+          // word into. This is the only part of it we own; the rest is
+          // the 🔔, which is why the "I didn't hear you" line names it.
           speakTimer.current = setTimeout(() => {
             if (autoArmed.current) listen();
-          }, 350);
+          }, 150);
         },
       });
     }, 900);
@@ -480,7 +486,9 @@ export default function SayStep({
         </p>
       ) : score !== null ? (
         <div className="flex flex-col items-center gap-2 sm:gap-3 short:gap-0.5">
-          <p className="text-lg font-bold sm:text-2xl short:text-sm">{praise}</p>
+          <p className="text-lg font-bold sm:text-2xl short:text-sm">
+            {praise}
+          </p>
           {report && <SyllableReport syllables={report} score={score} />}
           {!report && heard && score < 90 && (
             // Only on a miss, and only where there is no syllable

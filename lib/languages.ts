@@ -37,8 +37,7 @@ export interface Language {
   wrapQuestion?: (s: string) => string;
   /**
    * The Windows voice pack that provides this language's TTS voice,
-   * named in the missing-voice notice. Mandarin omits it — the grown-up
-   * VoicePicker owns that message.
+   * named in the missing-voice notice so a parent knows what to install.
    */
   voicePack?: string;
   /**
@@ -79,6 +78,7 @@ export const LANGUAGES: Record<LangCode, Language> = {
     recognitionLang: "zh-CN",
     joiner: "",
     sayLadderFrom: 2,
+    voicePack: "Chinese (Simplified, China)",
     grownUpsPath: "/mandarin-grown-ups",
     grownUpsLabel: "Tones, dictionary, writing & more →",
   },
