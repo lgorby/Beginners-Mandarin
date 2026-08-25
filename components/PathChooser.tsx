@@ -38,11 +38,21 @@ const GROWN_UP_DOORS = [
     href: "/mandarin-grown-ups",
     title: "For grown-ups · Mandarin",
     desc: "Tones, dictionary, stroke order, flashcards",
+    icon: "🧑",
   },
   {
     href: "/spanish-grown-ups",
     title: "For grown-ups · Spanish",
     desc: "Sounds, dictionary, accents, flashcards, mic practice",
+    icon: "🧑",
+  },
+  {
+    // A third audience, not a third tool: worked through before a shift,
+    // in `usted`, with none of the toolkit above on screen.
+    href: "/healthcare",
+    title: "For work · Spanish for Healthcare",
+    desc: "CT with contrast — screening, the IV, breath-holds, aftercare",
+    icon: "🩺",
   },
 ];
 
@@ -169,7 +179,7 @@ export default function PathChooser() {
               className="flex items-center gap-3 rounded-3xl border-2 border-zinc-200 bg-white p-3 transition hover:border-zinc-300 sm:p-4 dark:border-zinc-700 dark:bg-zinc-900"
             >
               <span className="text-2xl sm:text-3xl" aria-hidden>
-                🧑
+                {door.icon}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold sm:text-base">

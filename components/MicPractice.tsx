@@ -51,6 +51,24 @@ const recErrors = (langName: string): Record<string, string> => ({
 });
 
 /**
+ * Type size for the target, by how long it is.
+ *
+ * A fixed text-3xl was right while every target was a word or a short
+ * sentence. The clinical path hands this card things like "Puede sentir
+ * como si estuviera orinando, pero no es así." — 77 characters, which
+ * wrapped to three lines and pushed the microphone itself onto a second
+ * page at 844x390, exactly when the learner is being asked to speak.
+ *
+ * Mandarin is unaffected: hanzi targets are a handful of characters and
+ * stay at the original size.
+ */
+function targetSize(text: string): string {
+  if (text.length > 44) return "text-xl short:text-base";
+  if (text.length > 24) return "text-2xl short:text-lg";
+  return "text-3xl short:text-xl";
+}
+
+/**
  * Microphone pronunciation practice, two ways:
  *  1. "Say it!" — the browser's speech recognizer for the target language
  *     scores your attempt (Chrome/Edge, needs internet).
@@ -255,12 +273,15 @@ export default function MicPractice({
             : { emoji: "🔁", msg: "Not quite — listen to the slow version and try again.", color: "text-red-600 dark:text-red-400" };
 
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-      <div className="mb-1 text-3xl font-semibold" lang={language.speechLang}>
+    <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm short:p-3 dark:border-zinc-800 dark:bg-zinc-900">
+      <div
+        className={`mb-1 font-semibold ${targetSize(target)}`}
+        lang={language.speechLang}
+      >
         {target}
       </div>
       {pinyin && <PinyinText pinyin={pinyin} className="text-lg" />}
-      <div className="mb-4 text-sm text-zinc-500">{en}</div>
+      <div className="mb-4 text-sm text-zinc-500 short:mb-2">{en}</div>
 
       <div className="flex flex-wrap items-center gap-3">
         <button
