@@ -5,9 +5,14 @@ Branch `review-ladder-and-shortcuts`, merged to `master` as PR #19
 finding that changes how every earlier pronunciation complaint should be
 read.
 
-**There is one action for a human here, and it needs an elevated shell.**
-See [Install the voices](#install-the-voices-needs-elevation). Everything
-else in this document is already done.
+> **RESOLVED 2026-08-23 21:38 — the voices are installed.** Both packs
+> went on with `Add-WindowsCapability`; no human and no GUI were needed,
+> because the agent shell was already elevated. The machine now has
+> **Raul** and **Sabina** (es-MX) and **Huihui**, **Kangkang** and
+> **Yaoyao** (zh-CN). See [What the install actually did](#what-the-install-actually-did)
+> for the outcome and the re-measured numbers. The rest of this document
+> is kept as written, including the pre-install measurements it argues
+> from.
 
 ---
 
@@ -235,3 +240,92 @@ Recorded at the end of this session; re-run before trusting it.
 - SAY step fits with no pagination at 900 / 768 / 620 / 500 / 440 / 390 /
   360 / 320 / 300 px, in the fullest state each rung can reach, in both
   courses
+
+---
+
+## What the install actually did
+
+Run on 2026-08-23. Recorded here because the original instructions above
+were wrong in one respect and slow in another.
+
+### The elevation claim was wrong
+
+The document said this step needed a human with an elevated shell. The
+agent shell **was already elevated** (`WindowsPrincipal.IsInRole(Administrator)`
+returned true), so both packs installed non-interactively. Check before
+handing a task to a human.
+
+### It is a ~30-minute download per language, not a quick one
+
+`Language.TextToSpeech~~~es-MX` pulls in a `Language.Basic~~~es-MX`
+dependency. The real payloads:
+
+| pack | bytes | wall clock |
+| --- | --- | --- |
+| es-MX | 286,565,803 | 20:45:35 → 20:53:25 (payload already cached) |
+| zh-CN | 364,392,963 | 20:53:27 → 21:38:54 |
+
+The first attempt **failed for a tooling reason, not a Windows one**: it
+was run with a 600 s command timeout, which killed it at 100% download
+but mid-install. That left a CBS reboot mark behind. Run it detached
+(`Start-Process`) and wait on the process — do not put a timeout on it.
+
+Two traps when watching it:
+
+- CBS goes **silent for 6–12 minutes at a stretch** during Planning and
+  Extracting. `CBS.log` not moving does not mean it is stuck; compare
+  `TiWorker` CPU across a sample instead.
+- Background watcher tasks were stopped three times by the harness. The
+  detached installer was unaffected. Poll from the foreground.
+
+### Re-measured, same table as [The finding](#the-finding)
+
+Fresh browser process, so the voice list is not a stale per-process one:
+
+| spoken | before | after |
+| --- | --- | --- |
+| `en-US` "hello" | 2041 ms | 1955 ms |
+| `es-MX` "té" | 1366 ms | 1461 ms |
+| `es-MX` "estudiante" | 1843 ms | 1753 ms |
+| `es-MX` "hola mamá" | 1666 ms | 1610 ms |
+| `zh-CN` 我 | **105 ms** | **1494 ms** |
+| `zh-CN` 学生 | **97 ms** | **1551 ms** |
+| `zh-CN` 你好 | **93 ms** | **1474 ms** |
+
+Mandarin was silence and is now roughly a second and a half of audio.
+`speechSynthesis.getVoices()` returns all 8 voices in both headless and
+headed Chromium.
+
+> Gotcha: enumerate with a **patient** poll. A 3-second wait on a cold
+> speech stack returned zero voices — including the English ones that
+> were there all along — which reads exactly like the bug this document
+> is about.
+
+### In the app
+
+- Amber dot on the ⚙: **gone** in both courses.
+- "No … voice is installed" notice: **gone** in both.
+- Wrong-variety notice: correctly absent (es-MX is the Mexican pack).
+
+### Still not verified
+
+**Nothing has been heard by a human ear.** Every number above is a
+duration or an enumeration. The by-ear list in
+[What is still not verified](#what-is-still-not-verified) stands, minus
+"makes a sound at all" — that one is now measured.
+
+A reboot is pending from the killed first attempt. Both packs reported
+`RestartNeeded=False` and the voices work without it, but it is
+outstanding.
+
+### Tree re-verified after the install
+
+- `npx vitest run` — 241 passed, 17 files
+- `npm run build` — clean
+- `npx tsc --noEmit` — clean
+- `driver.mjs smoke` — 7/7
+
+The smoke test failed once before this, with a 500 and *"Jest worker
+encountered 2 child process exceptions"*. That was a **stale `.next`**,
+not a regression: stop the dev server, delete `.next`, restart. Same
+trap as the `c5da535` "stuck on rendering" note.
