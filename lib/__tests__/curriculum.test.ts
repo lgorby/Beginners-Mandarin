@@ -1,14 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
   LESSONS,
+  STAGES,
   WORDS,
   getWord,
   lessonById,
   lessonIndex,
   lessonsFor,
   sentenceText,
+  stageById,
+  stageIndex,
+  stageOf,
+  pictureOf,
+  sharePicture,
+  stagesFor,
+  surfaceAt,
+  surfaceForms,
   wordsTaughtBefore,
 } from "@/lib/curriculum";
+import { agreementAt, inflects } from "@/lib/agreement";
 import { LANG_CODES } from "@/lib/languages";
 
 describe("WORDS", () => {
@@ -147,6 +157,75 @@ describe("LESSONS", () => {
   });
 });
 
+describe("STAGES", () => {
+  it("covers every language and stamps each stage with its own", () => {
+    for (const lang of LANG_CODES) {
+      const stages = stagesFor(lang);
+      expect(stages.length).toBeGreaterThan(0);
+      for (const stage of stages) {
+        expect(stage.lang).toBe(lang);
+        expect(stage.lessons.length, stage.id).toBeGreaterThan(0);
+      }
+    }
+    expect(STAGES.length).toBe(
+      LANG_CODES.reduce((n, lang) => n + stagesFor(lang).length, 0)
+    );
+  });
+
+  it("has globally unique stage ids", () => {
+    const ids = STAGES.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  // THE GUARDRAIL for stages: the flat path is the stages concatenated,
+  // so lesson order — and everything derived from it, wordsTaughtBefore
+  // above all — cannot drift from what the map shows.
+  it("lays its stages end to end to make the flat path", () => {
+    for (const lang of LANG_CODES) {
+      expect(stagesFor(lang).flatMap((s) => s.lessons.map((l) => l.id))).toEqual(
+        lessonsFor(lang).map((l) => l.id)
+      );
+    }
+  });
+
+  it("puts every lesson in exactly one stage, and stamps it", () => {
+    for (const lesson of LESSONS) {
+      const stage = stageOf(lesson.id);
+      expect(stage, lesson.id).toBeDefined();
+      expect(stage!.id).toBe(lesson.stageId);
+      expect(stage!.lang).toBe(lesson.lang);
+      expect(STAGES.filter((s) => s.lessons.some((l) => l.id === lesson.id))
+        .length).toBe(1);
+    }
+  });
+
+  it("shows a taught word of its own language as each stage's icon", () => {
+    for (const stage of STAGES) {
+      expect(WORDS[stage.icon], `${stage.id}: ${stage.icon}`).toBeDefined();
+      expect(WORDS[stage.icon].lang).toBe(stage.lang);
+    }
+  });
+
+  it("gives every stage a goal the grown-up can read", () => {
+    for (const stage of STAGES) {
+      expect(stage.title.length, stage.id).toBeGreaterThan(0);
+      expect(stage.goal.length, stage.id).toBeGreaterThan(0);
+    }
+  });
+
+  it("finds a stage's position within its own language", () => {
+    for (const lang of LANG_CODES) {
+      stagesFor(lang).forEach((stage, i) => {
+        expect(stageIndex(stage.id)).toBe(i);
+        expect(stageById(stage.id)).toBe(stage);
+      });
+    }
+    expect(stageIndex("nope")).toBe(-1);
+    expect(stageById("nope")).toBeUndefined();
+    expect(stageOf("nope")).toBeUndefined();
+  });
+});
+
 describe("sentenceText", () => {
   it("runs Mandarin words together", () => {
     expect(sentenceText(["我", "喝", "茶"])).toBe("我喝茶");
@@ -166,6 +245,134 @@ describe("sentenceText", () => {
     expect(sentenceText(["你", "喝", "茶", "吗"], { question: true })).toBe(
       "你喝茶吗"
     );
+  });
+});
+
+describe("agreement", () => {
+  /** Every sentence the courses contain — builds and swaps alike. */
+  const sentences = LESSONS.flatMap((l) => [l.build, ...l.swaps]);
+
+  // THE GUARDRAIL. A word that inflects and finds no noun silently ships
+  // its citation form, which is a wrong answer nobody sees. Authoring a
+  // sentence that strands one must fail here, not in front of a child.
+  it("gives every inflecting word a noun to agree with", () => {
+    for (const sentence of sentences) {
+      const words = sentence.words.map(getWord);
+      words.forEach((word, i) => {
+        if (!inflects(word)) return;
+        expect(
+          agreementAt(words, i),
+          `${sentence.en}: "${word.text}" has no noun to agree with`
+        ).toBeDefined();
+      });
+    }
+  });
+
+  it("only ever lets a noun carry an agreement", () => {
+    for (const word of Object.values(WORDS)) {
+      expect(
+        word.agreement && word.forms,
+        `${word.text} both carries an agreement and takes one`
+      ).toBeFalsy();
+    }
+  });
+
+  it("never lists a form identical to the citation form", () => {
+    // A key that repeats `text` is dead weight, and the next person to
+    // read it will assume the word really changes there.
+    for (const word of Object.values(WORDS)) {
+      for (const [key, form] of Object.entries(word.forms ?? {})) {
+        expect(form, `${word.text}.${key}`).not.toBe(word.text);
+      }
+    }
+  });
+
+  it("writes the Spanish course's sentences out in agreement", () => {
+    expect(surfaceForms(["un", "gato"])).toEqual(["un", "gato"]);
+    expect(surfaceForms(["yo", "quiero", "manzanas", "pequeño"])).toEqual([
+      "yo",
+      "quiero",
+      "manzanas",
+      "pequeñas",
+    ]);
+    expect(surfaceAt(["yo", "quiero", "un", "gato", "grande"], 4)).toBe(
+      "grande"
+    );
+  });
+
+  it("speaks and scores the agreed form, not the ref", () => {
+    expect(sentenceText(["yo", "quiero", "manzanas", "pequeño"])).toBe(
+      "yo quiero manzanas pequeñas"
+    );
+  });
+
+  // Stage 3 is where agreement stops being theoretical: every one of
+  // these is authored with a masculine-looking ref and read out feminine
+  // or plural. If the rule ever regresses, this is what says so.
+  it("reads stage 3 out the way Spanish is actually spoken", () => {
+    const said = (words: string[]) => sentenceText(words);
+    expect(said(["yo", "quiero", "un", "flor", "pequeño"])).toBe(
+      "yo quiero una flor pequeña"
+    );
+    expect(said(["yo", "quiero", "un", "hermana"])).toBe(
+      "yo quiero una hermana"
+    );
+    expect(said(["yo", "quiero", "un", "flor", "rojo"])).toBe(
+      "yo quiero una flor roja"
+    );
+    expect(said(["yo", "quiero", "tres", "flores", "verde"])).toBe(
+      "yo quiero tres flores verdes"
+    );
+    // Unchanged where nothing moves — the masculine IS the citation form.
+    expect(said(["yo", "quiero", "un", "gato", "rojo"])).toBe(
+      "yo quiero un gato rojo"
+    );
+  });
+
+  it("reads stage 4 out the same way", () => {
+    const said = (words: string[]) => sentenceText(words);
+    expect(said(["yo", "tengo", "un", "hermana"])).toBe("yo tengo una hermana");
+    expect(said(["yo", "tengo", "tres", "flores", "rojo"])).toBe(
+      "yo tengo tres flores rojas"
+    );
+    expect(said(["yo", "tengo", "cinco", "flores", "azul"])).toBe(
+      "yo tengo cinco flores azules"
+    );
+  });
+
+  it("wraps a Spanish question the child asks someone else", () => {
+    // Spanish asks by intonation alone, so the TTS needs ¿…? to rise —
+    // and stage 4 is the first stage that is mostly questions.
+    expect(sentenceText(["tú", "comes", "arroz"], { question: true })).toBe(
+      "¿tú comes arroz?"
+    );
+    expect(sentenceText(["dónde", "estás"], { question: true })).toBe(
+      "¿dónde estás?"
+    );
+  });
+
+  it("leaves Mandarin untouched — nothing there agrees with anything", () => {
+    for (const word of Object.values(WORDS)) {
+      if (word.lang !== "zh") continue;
+      expect(word.forms, word.text).toBeUndefined();
+      expect(word.agreement, word.text).toBeUndefined();
+    }
+    expect(surfaceForms(["我", "是", "学生"])).toEqual(["我", "是", "学生"]);
+  });
+});
+
+describe("pictures", () => {
+  it("follows a copy to the drawing actually shown", () => {
+    // "comes" ships its own file but shows the drawing "como" uses.
+    expect(pictureOf(getWord("comes"))).toBe("chi");
+    expect(pictureOf(getWord("gato"))).toBe("gato");
+  });
+
+  it("knows which words are drawn identically", () => {
+    expect(sharePicture("como", "comes")).toBe(true);
+    expect(sharePicture("tengo", "tienes")).toBe(true);
+    expect(sharePicture("estoy", "estás")).toBe(true);
+    expect(sharePicture("gato", "perro")).toBe(false);
   });
 });
 

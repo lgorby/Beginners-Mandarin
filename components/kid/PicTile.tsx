@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import PinyinText from "@/components/PinyinText";
 import { getWord, languageOf } from "@/lib/curriculum";
-import { speakWord } from "@/lib/kidSpeech";
+import { speakText } from "@/lib/kidSpeech";
 import { usePinyinVisible } from "./usePinyinVisible";
 
 /**
@@ -81,6 +81,7 @@ export type TileSize = keyof typeof SIZES;
 
 export default function PicTile({
   wordKey,
+  form,
   size = "md",
   onClick,
   selected = false,
@@ -90,6 +91,14 @@ export default function PicTile({
 }: {
   /** The word's text — its key in WORDS. */
   wordKey: string;
+  /**
+   * How this word is written HERE, when Spanish agreement has changed
+   * its shape (un → una). The caller supplies it because only the
+   * caller knows the sentence; a tile standing on its own shows the
+   * citation form. Whatever this says is also what the tile speaks —
+   * a tile that reads "una" and says "un" is worse than no tile.
+   */
+  form?: string;
   size?: TileSize;
   onClick?: () => void;
   selected?: boolean;
@@ -99,13 +108,14 @@ export default function PicTile({
 }) {
   const word = getWord(wordKey);
   const language = languageOf([wordKey]);
+  const shown = form ?? word.text;
   const pinyinVisible = usePinyinVisible();
   const [broken, setBroken] = useState(false);
   const s = SIZES[size];
 
   // A long Spanish word ("estudiante") cannot take hanzi-sized type.
   const textSize =
-    word.text.length > 4 && (size === "lg" || size === "lgTight")
+    shown.length > 4 && (size === "lg" || size === "lgTight")
       ? "text-[clamp(1.125rem,4dvh,2.25rem)] short:text-[clamp(0.875rem,2.6dvh,1.25rem)]"
       : s.text;
 
@@ -115,7 +125,7 @@ export default function PicTile({
       disabled={disabled}
       aria-label={word.en}
       onClick={() => {
-        if (speakOnClick) speakWord(word.text);
+        if (speakOnClick) speakText(shown, language);
         onClick?.();
       }}
       className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-3xl border-4 bg-white p-1.5 transition active:scale-95 disabled:opacity-40 sm:gap-1 sm:p-2 short:border-2 short:p-1 dark:bg-zinc-900 ${
@@ -150,7 +160,7 @@ export default function PicTile({
             className={`${textSize} font-semibold`}
             lang={language.speechLang}
           >
-            {word.text}
+            {shown}
           </span>
           {word.pinyin && pinyinVisible && (
             <PinyinText pinyin={word.pinyin} className="text-sm font-medium" />

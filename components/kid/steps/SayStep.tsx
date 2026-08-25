@@ -12,8 +12,13 @@ import {
   stopSpeaking,
   type RecognitionSession,
 } from "@/lib/speech";
-import { languageOf, sentenceText, speakText } from "@/lib/kidSpeech";
-import { sayPieces } from "@/lib/sayPieces";
+import {
+  languageOf,
+  sentenceText,
+  speakText,
+  surfaceForms,
+} from "@/lib/kidSpeech";
+import { sayPieces, type SayPiece } from "@/lib/sayPieces";
 import { scoreSpanish } from "@/lib/spanishSounds";
 import { useClientValue } from "@/lib/useClientValue";
 import { useActionKey } from "@/lib/shortcuts";
@@ -46,17 +51,16 @@ export default function SayStep({
   // Which targets earn a ladder, and where they break, is derived in
   // lib/sayPieces.ts from the words themselves, so a course can grow
   // without anyone maintaining a list of the hard ones here.
-  const parts: {
-    text: string;
-    words?: string[];
-    pinyin?: string;
-    en?: string;
-  }[] = useMemo(
+  // SayPiece, not a shape restated here: the last rung is the whole
+  // target and must carry exactly what a ladder rung carries, agreed
+  // forms included.
+  const parts: SayPiece[] = useMemo(
     () => [
       ...sayPieces(step.words),
       {
         text: sentenceText(step.words, { question }),
         words: step.words,
+        forms: surfaceForms(step.words),
         en: step.en,
       },
     ],
@@ -385,6 +389,7 @@ export default function SayStep({
       {current.words ? (
         <SentenceRow
           words={current.words}
+          forms={current.forms}
           size={current.words.length > 2 ? "sm" : "lgTight"}
           onWordTap={disarm}
         />

@@ -7,9 +7,13 @@ import {
   lessonById,
   lessonIndex,
   lessonsFor,
+  pictureOf,
+  surfaceForms,
   wordsTaughtBefore,
   type KidLesson,
+  type Sentence,
 } from "./curriculum";
+import { pickDistractors, spreadChoices } from "./choices";
 import type { LangCode } from "./languages";
 
 export type Step =
@@ -23,14 +27,43 @@ export type Step =
    * Tap picture-tiles into order to assemble `answer`. `fromEnglish`
    * flips the direction: the prompt is the English meaning and the
    * child produces the sentence, instead of echoing what they heard.
+   *
+   * `forms` is how each of those words is written in the WHOLE sentence
+   * this rung is a prefix of. It has to be carried, not re-derived: a
+   * two-word prefix of "yo quiero una flor" holds no noun, so `un`
+   * would fall back to its citation form and the tile would change
+   * spelling from one rung to the next, under the child who just
+   * tapped it.
    */
-  | { kind: "BUILD"; answer: string[]; en: string; fromEnglish: boolean }
+  | {
+      kind: "BUILD";
+      answer: string[];
+      forms: string[];
+      en: string;
+      fromEnglish: boolean;
+    }
   /** One slot of `sentence` is blank; pick the word that fills it. */
   | {
       kind: "SWAP";
       sentence: string[];
       blankAt: number;
       answer: string;
+      choices: string[];
+      en: string;
+    }
+  /**
+   * One slot of `sentence` is blank, and the choices are SHAPES of the
+   * one word that belongs there — same word, same picture, different
+   * ending (un / una). So `answer` and `choices` are surface forms, not
+   * word refs, and the only way through is to hear which one fits.
+   */
+  | {
+      kind: "SHAPE";
+      sentence: string[];
+      blankAt: number;
+      /** The surface form the slot takes here. */
+      answer: string;
+      /** Surface forms of that same word, the answer among them. */
       choices: string[];
       en: string;
     };
@@ -45,54 +78,45 @@ export const STEP_COPY: Record<Step["kind"], { icon: string; text: string }> = {
   SAY: { icon: "🎤", text: "Now you say it" },
   BUILD: { icon: "🧩", text: "Put them in order" },
   SWAP: { icon: "🔄", text: "Which one fits?" },
+  SHAPE: { icon: "🎧", text: "Which one sounds right?" },
 };
 
 /** How many pictures a MATCH offers, including the answer. */
 const MATCH_CHOICES = 3;
-/** A MATCH appears after every Nth new word. */
-const MATCH_EVERY = 2;
-/** A second warm-up MATCH joins once this many words are behind the child. */
-const SECOND_MATCH_AT = 9;
 
 /**
- * Pick wrong answers the child already knows. Deterministic.
+ * Distractors for a MATCH, no two of which are drawn the same way.
  *
- * Order matters pedagogically: taking the *earliest* known words would
- * offer 你 and 好 as the distractors in every single exercise, and the
- * child would learn "never pick the first two" instead of learning the
- * word. Callers pass the pool most-relevant-first.
+ * A MATCH is "hear a word, tap its picture", so two tiles showing the
+ * same drawing make it unanswerable — which is exactly what happens
+ * once a course teaches both "como" and "comes", one action done by two
+ * people, or "estoy" and "estás".
+ *
+ * Filtering against the ANSWER is not enough: two DISTRACTORS can be
+ * drawn alike as easily, and "estoy / estás" turned up as the two wrong
+ * answers on a triste MATCH. So the picture, not the word, is what has
+ * to be unique across the whole row.
  */
-function pickDistractors(
+function pickPictureDistractors(
   answer: string,
   pool: string[],
   count: number
 ): string[] {
-  const seen = new Set<string>([answer]);
+  const seen = new Set<string>([pictureOf(getWord(answer))]);
   const picked: string[] = [];
-  for (const zh of pool) {
-    if (seen.has(zh)) continue;
-    seen.add(zh);
-    picked.push(zh);
+  for (const word of pool) {
+    const picture = pictureOf(getWord(word));
+    if (seen.has(picture)) continue;
+    seen.add(picture);
+    picked.push(word);
     if (picked.length === count) break;
   }
   return picked;
 }
-
-/**
- * Answer + distractors, with the answer's position rotating by `seed`.
- * `[answer, ...distractors]` put the right tile first in every exercise,
- * and a child learns "tap the first picture" in about three lessons.
- * Deterministic, so the server and client render the same tiles.
- */
-function spreadChoices(
-  answer: string,
-  distractors: string[],
-  seed: number
-): string[] {
-  const choices = [...distractors];
-  choices.splice(seed % (distractors.length + 1), 0, answer);
-  return choices;
-}
+/** A MATCH appears after every Nth new word. */
+const MATCH_EVERY = 2;
+/** A second warm-up MATCH joins once this many words are behind the child. */
+const SECOND_MATCH_AT = 9;
 
 /**
  * Warm-up review: earlier words and sentences come back for real use —
@@ -129,7 +153,11 @@ function reviewSteps(
     if (other !== matchWords[0]) matchWords.push(other);
   }
   matchWords.forEach((matchWord, i) => {
-    const distractors = pickDistractors(matchWord, recent, MATCH_CHOICES - 1);
+    const distractors = pickPictureDistractors(
+      matchWord,
+      recent,
+      MATCH_CHOICES - 1
+    );
     if (distractors.length === 0) return;
     steps.push({
       kind: "MATCH",
@@ -185,6 +213,53 @@ function chooseBlank(lesson: KidLesson, swap: string[], target: string[]): numbe
   return swap.findIndex((zh, i) => zh !== target[i]);
 }
 
+/**
+ * The one slot where a swap says the SAME word as the sentence just
+ * built but writes it differently — un → una, pequeño → pequeña. That
+ * is Spanish agreement moving, and it is the only thing in the course a
+ * child cannot see: the app always writes the right shape, so without a
+ * step like this they never have to produce one.
+ *
+ * Derived, never authored. A lesson earns this step by containing a
+ * swap that moves an ending, and stops earning it the moment it does
+ * not — so no course file has to remember to ask.
+ *
+ * Slots holding a DIFFERENT word are skipped: choosing between two
+ * words is what SWAP already does, and the choices here are two shapes
+ * of one word sharing one picture, which only works when the word is
+ * the same. At most one per swap — the point lands once.
+ *
+ * Where a swap moves more than one ending, the lesson drills what IT
+ * teaches: "una flor roja" moves both `un` and `rojo`, and in the
+ * colours lesson it is the colour that is worth asking about — the
+ * article was drilled two lessons ago.
+ */
+function shapeStepFor(
+  lesson: KidLesson,
+  swap: Sentence,
+  target: string[],
+  seed: number
+): Step | undefined {
+  const swapForms = surfaceForms(swap.words);
+  const builtForms = surfaceForms(target);
+  const moved = swap.words.flatMap((word, i) =>
+    i < target.length && word === target[i] && swapForms[i] !== builtForms[i]
+      ? [i]
+      : []
+  );
+  const at =
+    moved.find((i) => lesson.newWords.includes(swap.words[i])) ?? moved[0] ?? -1;
+  if (at < 0) return undefined;
+  return {
+    kind: "SHAPE",
+    sentence: swap.words,
+    blankAt: at,
+    answer: swapForms[at],
+    choices: spreadChoices(swapForms[at], [builtForms[at]], seed),
+    en: swap.en,
+  };
+}
+
 export function buildSteps(lessonId: string): Step[] {
   const lesson: KidLesson | undefined = lessonById(lessonId);
   if (!lesson) throw new Error(`No lesson with id "${lessonId}"`);
@@ -216,7 +291,7 @@ export function buildSteps(lessonId: string): Step[] {
     // risk of being confused — then recent lessons. Lesson 1 has no
     // earlier material, so it leans entirely on its own words.
     const pool = [...metThisLesson, ...recent];
-    const distractors = pickDistractors(word, pool, MATCH_CHOICES - 1);
+    const distractors = pickPictureDistractors(word, pool, MATCH_CHOICES - 1);
     if (distractors.length < MATCH_CHOICES - 1) return; // too early to test
     steps.push({
       kind: "MATCH",
@@ -231,11 +306,13 @@ export function buildSteps(lessonId: string): Step[] {
   // the child produces it rather than echoing it, the way translation
   // apps mix listening and translating exercises.
   const target = lesson.build.words;
+  const targetForms = surfaceForms(target);
   for (let n = 2; n <= target.length; n++) {
     const isFull = n === target.length;
     steps.push({
       kind: "BUILD",
       answer: target.slice(0, n),
+      forms: targetForms.slice(0, n),
       en: isFull ? lesson.build.en : (lesson.ladderEn?.[n - 2] ?? ""),
       fromEnglish: isFull,
     });
@@ -263,6 +340,11 @@ export function buildSteps(lessonId: string): Step[] {
       choices: spreadChoices(answer, distractors, index + steps.length),
       en: swap.en,
     });
+
+    // 4b. If this swap moved an ending, ask about the ending — right
+    // here, while the sentence it happened in is still on screen.
+    const shape = shapeStepFor(lesson, swap, target, index + steps.length);
+    if (shape) steps.push(shape);
   }
 
   // 5. Say the whole thing.

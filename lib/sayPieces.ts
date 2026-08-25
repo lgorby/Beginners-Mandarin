@@ -8,7 +8,7 @@
 // breaks is its own language's business: Mandarin at the character
 // (one character is one syllable), Spanish at the syllable.
 
-import { getWord, languageOf } from "./curriculum";
+import { getWord, languageOf, surfaceForms } from "./curriculum";
 import { syllabify } from "./spanishSyllables";
 
 export interface SayPiece {
@@ -16,6 +16,14 @@ export interface SayPiece {
   text: string;
   /** The word refs it covers, when it is whole words — rendered as tiles. */
   words?: string[];
+  /**
+   * How each of those refs is written in the WHOLE sentence, not in
+   * this piece. A piece is a slice, and a slice can lose the noun an
+   * adjective agrees with ("pequeñas" alone has nothing to look at) —
+   * resolving it again on the slice would print a different word from
+   * the one being spoken and scored.
+   */
+  forms?: string[];
   /** Numbered pinyin, when every part of the piece has some. */
   pinyin?: string;
   /** English, only when the piece is exactly one taught word. */
@@ -42,11 +50,17 @@ function atomsOf(words: string[]): { atoms: Atom[]; joiner: string } {
   // A sentence breaks at its own tiles: the child already knows each
   // one as a picture, so a piece is a thing they can see.
   if (words.length > 1) {
+    const forms = surfaceForms(words);
     return {
       joiner: language.joiner,
-      atoms: words.map((ref) => {
+      atoms: words.map((ref, i) => {
         const word = getWord(ref);
-        return { text: ref, words: [ref], pinyin: word.pinyin, en: word.en };
+        return {
+          text: forms[i],
+          words: [ref],
+          pinyin: word.pinyin,
+          en: word.en,
+        };
       }),
     };
   }
@@ -76,14 +90,16 @@ function atomsOf(words: string[]): { atoms: Atom[]; joiner: string } {
 /** How many syllables the whole target runs to. */
 export function syllableCount(words: string[]): number {
   const language = languageOf(words);
-  return words.reduce((total, ref) => {
+  // Counted on what will actually be SAID: "unas" is two syllables
+  // where the ref "un" is one, and it is the saying that is hard.
+  return surfaceForms(words).reduce((total, form, i) => {
     if (language.code === "zh") {
-      const marked = getWord(ref).pinyin?.trim().split(/\s+/).length;
-      return total + (marked ?? [...ref].length);
+      const marked = getWord(words[i]).pinyin?.trim().split(/\s+/).length;
+      return total + (marked ?? [...form].length);
     }
     return (
       total +
-      ref.split(/\s+/).reduce((n, token) => n + syllabify(token).length, 0)
+      form.split(/\s+/).reduce((n, token) => n + syllabify(token).length, 0)
     );
   }, 0);
 }
@@ -106,6 +122,8 @@ function merge(atoms: Atom[], joiner: string): SayPiece {
   return {
     text: atoms.map((a) => a.text).join(joiner),
     words: every("words") ? atoms.flatMap((a) => a.words!) : undefined,
+    // A whole-word atom's text IS its surface form, one per ref.
+    forms: every("words") ? atoms.map((a) => a.text) : undefined,
     pinyin: every("pinyin") ? atoms.map((a) => a.pinyin).join(" ") : undefined,
     // A gloss belongs to a word, not to a chunk of one.
     en: atoms.length === 1 ? atoms[0].en : undefined,

@@ -11,6 +11,11 @@
 // lib/vocab.ts and lib/lessons.ts drive the grown-up section and are
 // deliberately left alone.
 
+import {
+  surfaceForms as formsOf,
+  type Agreement,
+  type Agreeing,
+} from "./agreement";
 import { LANGUAGES, LANG_CODES, type LangCode } from "./languages";
 import { zhCourse } from "./courses/zh";
 import { esCourse } from "./courses/es";
@@ -40,6 +45,18 @@ export interface CourseWord {
     | { from: "copy"; of: string };
   /** Rendered if the SVG is missing, so a broken asset degrades. */
   emoji: string;
+  /**
+   * A noun's own gender and number, which the words around it must
+   * match. Spanish only, and nouns only — see lib/agreement.ts for why
+   * an inflected form is never its own word.
+   */
+  agreement?: Agreement;
+  /**
+   * The shapes this word takes when it agrees with a noun, keyed by
+   * that noun's agreement. Articles and adjectives have it; nothing
+   * else does. A key left out falls back to `text`.
+   */
+  forms?: Partial<Record<Agreement, string>>;
 }
 
 export interface Word extends CourseWord {
@@ -77,21 +94,64 @@ export interface CourseLesson {
 
 export interface KidLesson extends CourseLesson {
   lang: LangCode;
+  /** The stage this lesson belongs to. Stamped on merge, never authored. */
+  stageId: string;
+}
+
+/**
+ * A band of the path, the unit the child graduates from. Stages exist
+ * so a course can grow past the ten lessons one screen holds without
+ * the map becoming a list nobody can see the end of: the star path
+ * shows ONE stage at a time.
+ *
+ * A stage is presentation and pacing only. Lesson order — and therefore
+ * everything derived from it, `wordsTaughtBefore` above all — is still
+ * the flat sequence, read straight out of the stages in order. Nothing
+ * in the step engine knows stages exist.
+ *
+ * Stages are deliberately not called "years" or given ages. A child
+ * moves on by finishing, not by turning six.
+ */
+export interface CourseStage {
+  id: string;
+  /** English, shown to the grown-up on the stage header. */
+  title: string;
+  /** One line, in the child's terms, on what they can do by the end. */
+  goal: string;
+  /** Word (by text ref) whose picture represents the stage. */
+  icon: string;
+  /** Order is array position, exactly as with lessons. */
+  lessons: CourseLesson[];
+}
+
+export interface KidStage extends Omit<CourseStage, "lessons"> {
+  lang: LangCode;
+  lessons: KidLesson[];
 }
 
 export interface Course {
   words: CourseWord[];
-  lessons: CourseLesson[];
+  stages: CourseStage[];
 }
 
 const COURSES: Record<LangCode, Course> = { zh: zhCourse, es: esCourse };
 
 export const WORDS: Record<string, Word> = {};
+const STAGES_BY_LANG = {} as Record<LangCode, KidStage[]>;
 const LESSONS_BY_LANG = {} as Record<LangCode, KidLesson[]>;
 for (const lang of LANG_CODES) {
   const course = COURSES[lang];
   for (const word of course.words) WORDS[word.text] = { ...word, lang };
-  LESSONS_BY_LANG[lang] = course.lessons.map((l) => ({ ...l, lang }));
+  STAGES_BY_LANG[lang] = course.stages.map((stage) => ({
+    ...stage,
+    lang,
+    lessons: stage.lessons.map((l) => ({ ...l, lang, stageId: stage.id })),
+  }));
+  // The flat path IS the stages laid end to end. Deriving it rather
+  // than authoring it twice is what stops a lesson sitting in two
+  // stages, or in none, and keeps every index-based helper below —
+  // and the whole step engine — working exactly as before stages.
+  LESSONS_BY_LANG[lang] = STAGES_BY_LANG[lang].flatMap((s) => s.lessons);
 }
 
 /** Every lesson in every language, for static params and generic tests. */
@@ -99,8 +159,34 @@ export const LESSONS: KidLesson[] = LANG_CODES.flatMap(
   (lang) => LESSONS_BY_LANG[lang]
 );
 
+/** Every stage in every language, for generic tests. */
+export const STAGES: KidStage[] = LANG_CODES.flatMap(
+  (lang) => STAGES_BY_LANG[lang]
+);
+
 export function lessonsFor(lang: LangCode): KidLesson[] {
   return LESSONS_BY_LANG[lang];
+}
+
+export function stagesFor(lang: LangCode): KidStage[] {
+  return STAGES_BY_LANG[lang];
+}
+
+export function stageById(id: string): KidStage | undefined {
+  return STAGES.find((s) => s.id === id);
+}
+
+/** The stage a lesson belongs to. Undefined only for an unknown lesson. */
+export function stageOf(lessonId: string): KidStage | undefined {
+  const lesson = lessonById(lessonId);
+  return lesson && stageById(lesson.stageId);
+}
+
+/** A stage's position within ITS OWN language's path. -1 if unknown. */
+export function stageIndex(id: string): number {
+  const stage = stageById(id);
+  if (!stage) return -1;
+  return STAGES_BY_LANG[stage.lang].findIndex((s) => s.id === id);
 }
 
 export function getWord(text: string): Word {
@@ -111,6 +197,26 @@ export function getWord(text: string): Word {
 
 export function lessonById(id: string): KidLesson | undefined {
   return LESSONS.find((l) => l.id === id);
+}
+
+/**
+ * The DRAWING a word shows, as opposed to the file it loads. An
+ * `art: { from: "copy" }` word ships its own SVG under its own id, but
+ * the picture on screen is the one it was copied from.
+ *
+ * This matters because the picture is what a MATCH asks about. Spanish
+ * conjugates by person, so "como" and "comes" are the same action done
+ * by different people — one drawing, correctly — and the pronoun tile
+ * beside them is what says who. Offering both in one MATCH would be a
+ * question with two right answers and no way to tell them apart.
+ */
+export function pictureOf(word: Word): string {
+  return word.art.from === "copy" ? word.art.of : word.id;
+}
+
+/** Whether two words are drawn identically. See pictureOf. */
+export function sharePicture(a: string, b: string): boolean {
+  return pictureOf(getWord(a)) === pictureOf(getWord(b));
 }
 
 /** A lesson's position within ITS OWN language's path. -1 if unknown. */
@@ -130,6 +236,25 @@ export function wordsTaughtBefore(lang: LangCode, index: number): Set<string> {
 }
 
 /**
+ * How each word of a sentence is actually written, once Spanish
+ * agreement has been applied (lib/agreement.ts). This is the ONE way a
+ * ref becomes visible or audible text — everything that draws a tile,
+ * speaks a sentence or scores an attempt goes through here, so the
+ * child can never see one form and hear another.
+ *
+ * A word ref is still the identity; the form is only its shape in this
+ * sentence. Never look a word up by what came out of this.
+ */
+export function surfaceForms(words: string[]): string[] {
+  return formsOf(words.map((ref): Agreeing => getWord(ref)));
+}
+
+/** One slot's surface form — the same rule, for a caller with an index. */
+export function surfaceAt(words: string[], index: number): string {
+  return surfaceForms(words)[index];
+}
+
+/**
  * A sentence's word refs as one speakable, scoreable string, joined the
  * way the words' language joins (Mandarin runs together, Spanish takes
  * spaces). `question` applies the language's question wrap, if it has
@@ -141,7 +266,7 @@ export function sentenceText(
   opts?: { question?: boolean }
 ): string {
   const language = LANGUAGES[getWord(words[0]).lang];
-  const text = words.join(language.joiner);
+  const text = surfaceForms(words).join(language.joiner);
   return opts?.question && language.wrapQuestion
     ? language.wrapQuestion(text)
     : text;

@@ -10,6 +10,7 @@ import BuildStep from "./steps/BuildStep";
 import MatchStep from "./steps/MatchStep";
 import MeetStep from "./steps/MeetStep";
 import SayStep from "./steps/SayStep";
+import ShapeStep from "./steps/ShapeStep";
 import SwapStep from "./steps/SwapStep";
 import { lessonById, lessonIndex, lessonsFor } from "@/lib/curriculum";
 import { buildSteps } from "@/lib/steps";
@@ -172,6 +173,9 @@ export default function LessonRunner({ lessonId }: { lessonId: string }) {
       )}
       {step.kind === "BUILD" && (
         <BuildStep key={index} step={step} onDone={onDone} onBack={onBack} />
+      )}
+      {step.kind === "SHAPE" && (
+        <ShapeStep key={index} step={step} onDone={onDone} onBack={onBack} />
       )}
       {step.kind === "SWAP" && (
         <SwapStep key={index} step={step} onDone={onDone} onBack={onBack} />

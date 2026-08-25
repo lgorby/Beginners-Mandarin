@@ -1,6 +1,7 @@
 "use client";
 
 import PicTile, { SIZES, type TileSize } from "./PicTile";
+import { surfaceForms } from "@/lib/curriculum";
 
 /**
  * A sentence as a row of tiles. The ONLY component that renders one.
@@ -8,11 +9,18 @@ import PicTile, { SIZES, type TileSize } from "./PicTile";
  */
 export default function SentenceRow({
   words,
+  forms,
   blankAt,
   size = "md",
   onWordTap,
 }: {
   words: string[];
+  /**
+   * Surface forms resolved elsewhere, one per word. Pass these when
+   * `words` is a SLICE of a longer sentence — a SAY ladder rung — where
+   * resolving agreement here would read the wrong noun, or none.
+   */
+  forms?: string[];
   blankAt?: number;
   size?: TileSize;
   /**
@@ -23,6 +31,11 @@ export default function SentenceRow({
    */
   onWordTap?: () => void;
 }) {
+  // Spanish agreement is a property of the SENTENCE, not of a word, so
+  // it can only be resolved where the whole row is known — here, unless
+  // the caller had a longer sentence and already did it.
+  const shapes = forms ?? surfaceForms(words);
+
   return (
     <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
       {words.map((word, i) =>
@@ -39,6 +52,7 @@ export default function SentenceRow({
           <PicTile
             key={`${word}-${i}`}
             wordKey={word}
+            form={shapes[i]}
             size={size}
             onClick={onWordTap}
           />

@@ -1,17 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { lessonsFor } from "@/lib/curriculum";
+import { lessonsFor, stagesFor } from "@/lib/curriculum";
 import {
   PROGRESS_KEY,
   awardStars,
   completeLesson,
   completedCount,
   currentLessonId,
+  currentStageId,
   getProgressServerSnapshot,
   getProgressSnapshot,
   isUnlocked,
   readProgress,
   reloadProgress,
+  isStageComplete,
+  isStageUnlocked,
   saveProgress,
+  stageDone,
+  stageStars,
   starsFor,
   subscribeProgress,
   totalStars,
@@ -22,6 +27,18 @@ import {
 const EMPTY: Progress = { completed: {} };
 const ZH = lessonsFor("zh");
 const ES = lessonsFor("es");
+// Spanish is the course with more than one stage; Mandarin still has one.
+const ES_STAGES = stagesFor("es");
+
+/** Progress with every lesson up to (not including) `id` finished. */
+function upTo(lessons: { id: string }[], id: string): Progress {
+  const completed: Progress["completed"] = {};
+  for (const l of lessons) {
+    if (l.id === id) break;
+    completed[l.id] = { stars: 3, at: 0 };
+  }
+  return { completed };
+}
 
 // Minimal localStorage stand-in — the suite runs without a DOM.
 beforeEach(() => {
@@ -198,5 +215,58 @@ describe("progress store", () => {
 
   it("serves neutral progress to server renders", () => {
     expect(getProgressServerSnapshot()).toEqual(EMPTY);
+  });
+});
+
+describe("stages", () => {
+  it("opens on the stage holding the current lesson", () => {
+    expect(currentStageId(EMPTY, "es")).toBe(ES_STAGES[0].id);
+    const second = ES_STAGES[1];
+    expect(currentStageId(upTo(ES, second.lessons[0].id), "es")).toBe(second.id);
+  });
+
+  it("stays on the last stage once the whole path is finished", () => {
+    const all: Progress["completed"] = {};
+    for (const l of ES) all[l.id] = { stars: 3, at: 0 };
+    expect(currentStageId({ completed: all }, "es")).toBe(
+      ES_STAGES[ES_STAGES.length - 1].id
+    );
+  });
+
+  it("counts lessons and stars within one stage only", () => {
+    const [first, second] = ES_STAGES;
+    const p = completeLesson(EMPTY, first.lessons[0].id, 2);
+    expect(stageDone(p, first)).toBe(1);
+    expect(stageStars(p, first)).toBe(2);
+    expect(stageDone(p, second)).toBe(0);
+    expect(stageStars(p, second)).toBe(0);
+    expect(isStageComplete(p, first)).toBe(false);
+  });
+
+  it("is complete only when every one of its lessons is", () => {
+    const first = ES_STAGES[0];
+    const done = first.lessons.reduce(
+      (p, l) => completeLesson(p, l.id, 1),
+      EMPTY
+    );
+    expect(isStageComplete(done, first)).toBe(true);
+  });
+
+  it("unlocks a stage only once the one before it is finished", () => {
+    const [first, second] = ES_STAGES;
+    expect(isStageUnlocked(EMPTY, first)).toBe(true);
+    expect(isStageUnlocked(EMPTY, second)).toBe(false);
+    const done = first.lessons.reduce(
+      (p, l) => completeLesson(p, l.id, 1),
+      EMPTY
+    );
+    expect(isStageUnlocked(done, second)).toBe(true);
+  });
+
+  it("keeps each language's stages to itself", () => {
+    const zhStage = stagesFor("zh")[0];
+    const esDone = ES.reduce((p, l) => completeLesson(p, l.id, 3), EMPTY);
+    expect(stageDone(esDone, zhStage)).toBe(0);
+    expect(currentStageId(esDone, "zh")).toBe(zhStage.id);
   });
 });

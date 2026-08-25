@@ -4,7 +4,9 @@ import { useState } from "react";
 import PicTile from "../PicTile";
 import SentenceRow from "../SentenceRow";
 import StepShell from "../StepShell";
-import { speakSentence, speakWord } from "@/lib/kidSpeech";
+import { agreementAt } from "@/lib/agreement";
+import { getWord, languageOf } from "@/lib/curriculum";
+import { speakSentence, speakText } from "@/lib/kidSpeech";
 import type { Step } from "@/lib/steps";
 
 export default function SwapStep({
@@ -19,6 +21,18 @@ export default function SwapStep({
   const [picked, setPicked] = useState<string | null>(null);
   const [missed, setMissed] = useState(false);
   const solved = picked === step.answer;
+
+  // Every choice is drawn in the shape the BLANK needs, not its
+  // citation form: the tile that fills "quiero ___ pequeñas" has to
+  // read "unas" there. Taking the agreement from the slot rather than
+  // from each choice is what keeps the row consistent — otherwise the
+  // child taps "un" and watches it land as "unas".
+  const language = languageOf(step.sentence);
+  const slot = agreementAt(step.sentence.map(getWord), step.blankAt);
+  const formFor = (ref: string) => {
+    const word = getWord(ref);
+    return (slot && word.forms?.[slot]) ?? word.text;
+  };
 
   return (
     <StepShell
@@ -60,6 +74,7 @@ export default function SwapStep({
           <PicTile
             key={word}
             wordKey={word}
+            form={formFor(word)}
             size="md"
             disabled={solved}
             selected={solved && word === step.answer}
@@ -72,7 +87,7 @@ export default function SwapStep({
                 });
               } else {
                 setMissed(true);
-                speakWord(word);
+                speakText(formFor(word), language);
               }
             }}
           />

@@ -5,7 +5,15 @@
 // state are DERIVED from it, so they can never drift out of sync.
 
 import { createClientStore } from "./clientStore";
-import { lessonById, lessonIndex, lessonsFor } from "./curriculum";
+import {
+  lessonById,
+  lessonIndex,
+  lessonsFor,
+  stageIndex,
+  stageOf,
+  stagesFor,
+  type KidStage,
+} from "./curriculum";
 import type { LangCode } from "./languages";
 
 // One store for every language: lesson ids are globally unique, so a
@@ -44,6 +52,42 @@ export function totalStars(p: Progress, lang: LangCode): number {
 
 export function starsFor(p: Progress, id: string): number {
   return p.completed[id]?.stars ?? 0;
+}
+
+// --- Stages -----------------------------------------------------------
+//
+// Every one of these is DERIVED from `completed`, exactly like the
+// lesson helpers above. A stage is never separately marked finished,
+// so there is nothing extra to keep in sync and nothing to migrate:
+// progress written before stages existed still reads correctly.
+
+/** The stage holding the child's current lesson — where the map opens. */
+export function currentStageId(p: Progress, lang: LangCode): string {
+  const stage = stageOf(currentLessonId(p, lang));
+  return (stage ?? stagesFor(lang)[0]).id;
+}
+
+/** Finished lessons within one stage. */
+export function stageDone(p: Progress, stage: KidStage): number {
+  return stage.lessons.filter((l) => Boolean(p.completed[l.id])).length;
+}
+
+export function stageStars(p: Progress, stage: KidStage): number {
+  return stage.lessons.reduce((n, l) => n + starsFor(p, l.id), 0);
+}
+
+export function isStageComplete(p: Progress, stage: KidStage): boolean {
+  return stageDone(p, stage) === stage.lessons.length;
+}
+
+/**
+ * A stage opens when its first lesson does — which, since lessons
+ * unlock strictly in order, means when every earlier stage is finished.
+ * A locked stage is still browsable on the map: seeing the road ahead
+ * is the point of showing stages at all.
+ */
+export function isStageUnlocked(p: Progress, stage: KidStage): boolean {
+  return stageIndex(stage.id) <= stageIndex(currentStageId(p, stage.lang));
 }
 
 /** Returns new progress; never mutates. Stars only ever go up. */

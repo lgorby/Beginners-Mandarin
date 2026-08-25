@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import PicTile from "../PicTile";
 import StepShell from "../StepShell";
-import { speakSentence, speakWord } from "@/lib/kidSpeech";
+import { languageOf } from "@/lib/curriculum";
+import { speakSentence, speakText } from "@/lib/kidSpeech";
 import type { Step } from "@/lib/steps";
 
 /**
@@ -11,7 +12,20 @@ import type { Step } from "@/lib/steps";
  * and client renders and trip a hydration mismatch, as well as making
  * the step untestable.
  */
-const scramble = (words: string[]) => [...words].reverse();
+const scramble = <T,>(items: T[]) => [...items].reverse();
+
+/**
+ * A tile in the tray: which word it is, and how it is written in the
+ * slot it belongs to. Both are needed. Spanish agreement means one word
+ * can appear twice in a sentence at two shapes ("la mamá y el papá"),
+ * so a tray of bare refs could not tell those tiles apart — and a
+ * placement checked by ref would let "un" drop into a slot that wants
+ * "una", which is precisely the mistake this step should catch.
+ */
+interface Tile {
+  ref: string;
+  form: string;
+}
 
 /** Tap-to-place: far more forgiving for small hands than drag-and-drop. */
 export default function BuildStep({
@@ -23,9 +37,15 @@ export default function BuildStep({
   onDone: (r: { correct: boolean; spoken: boolean }) => void;
   onBack?: () => void;
 }) {
-  const [placed, setPlaced] = useState<string[]>([]);
+  const [placed, setPlaced] = useState<Tile[]>([]);
   const [missed, setMissed] = useState(false);
-  const tray = scramble(step.answer);
+  // step.forms, not surfaceForms(step.answer): a ladder rung is a PREFIX
+  // and a prefix can be missing the noun the rest of it agrees with.
+  const answer: Tile[] = step.answer.map((ref, i) => ({
+    ref,
+    form: step.forms[i],
+  }));
+  const tray = scramble(answer);
   const question = step.en.endsWith("?");
 
   // A by-ear build says the sentence the child is meant to assemble —
@@ -40,20 +60,25 @@ export default function BuildStep({
     return () => clearTimeout(t);
   }, [step.answer, step.fromEnglish, question]);
 
-  const solved = placed.length === step.answer.length;
-  const usedCount = (word: string) => placed.filter((p) => p === word).length;
+  const solved = placed.length === answer.length;
+  // By FORM, not by ref: two tiles of the same word in different shapes
+  // are two different tiles, and only one of them fits the next slot.
+  const usedCount = (tile: Tile) =>
+    placed.filter((p) => p.form === tile.form).length;
+  const language = languageOf(step.answer);
 
-  const place = (word: string) => {
-    const next = [...placed, word];
-    if (word !== step.answer[placed.length]) {
+  const place = (tile: Tile) => {
+    const next = [...placed, tile];
+    if (tile.form !== answer[placed.length].form) {
       setMissed(true);
-      speakWord(word);
+      speakText(tile.form, language);
       return; // wrong slot — the tile simply doesn't stick
     }
     setPlaced(next);
-    speakSentence(next, {
-      question: question && next.length === step.answer.length,
-    });
+    speakSentence(
+      next.map((t) => t.ref),
+      { question: question && next.length === answer.length }
+    );
   };
 
   return (
@@ -98,13 +123,14 @@ export default function BuildStep({
             Tap the pictures in order
           </span>
         ) : (
-          placed.map((word, i) => (
+          placed.map((tile, i) => (
             // Tap a placed tile to take it back down. Later tiles come
             // with it — the sentence is always a left-to-right prefix,
             // so a hole in the middle has no meaning.
             <PicTile
-              key={`${word}-${i}`}
-              wordKey={word}
+              key={`${tile.ref}-${i}`}
+              wordKey={tile.ref}
+              form={tile.form}
               size="sm"
               onClick={() => setPlaced(placed.slice(0, i))}
             />
@@ -113,16 +139,18 @@ export default function BuildStep({
       </div>
 
       <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
-        {tray.map((word, i) => (
+        {tray.map((tile, i) => (
           <PicTile
-            key={`${word}-${i}`}
-            wordKey={word}
+            key={`${tile.ref}-${i}`}
+            wordKey={tile.ref}
+            form={tile.form}
             size="md"
             disabled={
-              usedCount(word) > tray.filter((t) => t === word).length - 1
+              usedCount(tile) >
+              tray.filter((t) => t.form === tile.form).length - 1
             }
             speakOnClick={false}
-            onClick={() => place(word)}
+            onClick={() => place(tile)}
           />
         ))}
       </div>

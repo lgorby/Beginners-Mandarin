@@ -4,7 +4,7 @@
 // its language's voice via the curriculum, so no step component ever
 // joins words or picks a language itself.
 
-import { getWord, languageOf, sentenceText } from "./curriculum";
+import { getWord, languageOf, sentenceText, surfaceForms } from "./curriculum";
 import type { Language } from "./languages";
 import { speak } from "./speech";
 
@@ -54,4 +54,4 @@ export function speakSentence(
   });
 }
 
-export { getWord, languageOf, sentenceText };
+export { getWord, languageOf, sentenceText, surfaceForms };
