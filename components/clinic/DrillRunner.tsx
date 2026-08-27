@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import MicPractice from "@/components/MicPractice";
 import Paged from "@/components/Paged";
 import SpeakButton from "@/components/SpeakButton";
@@ -39,6 +40,7 @@ export default function DrillRunner({ unitId }: { unitId: string }) {
   const unit = unitById(unitId)!;
   const drills = useMemo(() => buildDrills(unitId), [unitId]);
 
+  const router = useRouter();
   const progress = useSyncExternalStore(
     subscribeClinic,
     getClinicSnapshot,
@@ -62,7 +64,16 @@ export default function DrillRunner({ unitId }: { unitId: string }) {
 
   useArrowNav(
     index > 0 ? () => go(index - 1) : undefined,
-    () => (last ? finish() : go(index + 1)),
+    // The Finish button below is a Link, so a CLICK gets the leaving for
+    // free and onClick only has to mark the unit done. → has no such
+    // help: without the push it would bank the unit and leave you
+    // staring at the same exercise, which reads as the key doing
+    // nothing at all.
+    () => {
+      if (!last) return go(index + 1);
+      finish();
+      router.push("/healthcare");
+    },
     { next: last ? "Finish this unit" : "Next exercise" }
   );
 
