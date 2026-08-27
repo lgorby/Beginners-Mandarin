@@ -56,9 +56,12 @@ export default function BuildStep({
   // sentence would hand over the answer.
   useEffect(() => {
     if (step.fromEnglish) return;
-    const t = setTimeout(() => speakSentence(step.answer, { question }), 900);
+    const t = setTimeout(
+      () => speakSentence(step.answer, { question, forms: step.forms }),
+      900
+    );
     return () => clearTimeout(t);
-  }, [step.answer, step.fromEnglish, question]);
+  }, [step.answer, step.forms, step.fromEnglish, question]);
 
   const solved = placed.length === answer.length;
   // By FORM, not by ref: two tiles of the same word in different shapes
@@ -75,9 +78,15 @@ export default function BuildStep({
       return; // wrong slot — the tile simply doesn't stick
     }
     setPlaced(next);
+    // The forms off the TILES, not re-derived from the refs: a partly
+    // built rung is a prefix of a prefix, and agreement resolved from
+    // it would say "un" under a tile that reads "una".
     speakSentence(
       next.map((t) => t.ref),
-      { question: question && next.length === answer.length }
+      {
+        question: question && next.length === answer.length,
+        forms: next.map((t) => t.form),
+      }
     );
   };
 
@@ -92,7 +101,7 @@ export default function BuildStep({
       onReplay={
         step.fromEnglish
           ? undefined
-          : () => speakSentence(step.answer, { question })
+          : () => speakSentence(step.answer, { question, forms: step.forms })
       }
       onContinue={() => onDone({ correct: !missed, spoken: false })}
       // From-English: the meaning is the cue, exactly like SWAP.
@@ -107,7 +116,9 @@ export default function BuildStep({
       ) : (
         <button
           type="button"
-          onClick={() => speakSentence(step.answer, { question })}
+          onClick={() =>
+            speakSentence(step.answer, { question, forms: step.forms })
+          }
           className="shrink-0 rounded-full bg-red-50 px-4 py-2 text-2xl sm:px-6 sm:py-3 sm:text-3xl dark:bg-red-950"
           aria-label="Hear the sentence again"
           aria-keyshortcuts="R"

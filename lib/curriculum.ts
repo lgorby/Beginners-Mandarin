@@ -260,13 +260,19 @@ export function surfaceAt(words: string[], index: number): string {
  * spaces). `question` applies the language's question wrap, if it has
  * one — the caller derives it from the sentence's English gloss ending
  * in "?", the SSOT for questionness.
+ *
+ * `forms` is the same escape hatch SentenceRow has, for the same
+ * reason: when `words` is a SLICE of a longer sentence, resolving
+ * agreement from the slice reads the wrong noun, or none at all. The
+ * eye and the ear must be given the same shapes, so whatever drew the
+ * tiles passes them here too.
  */
 export function sentenceText(
   words: string[],
-  opts?: { question?: boolean }
+  opts?: { question?: boolean; forms?: string[] }
 ): string {
   const language = LANGUAGES[getWord(words[0]).lang];
-  const text = surfaceForms(words).join(language.joiner);
+  const text = (opts?.forms ?? surfaceForms(words)).join(language.joiner);
   return opts?.question && language.wrapQuestion
     ? language.wrapQuestion(text)
     : text;

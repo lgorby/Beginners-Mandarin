@@ -43,12 +43,17 @@ export function speakText(
  * Speak a sentence of word refs. `question` (derived from the English
  * gloss ending in "?") lets a language that asks by intonation wrap the
  * text so the TTS actually rises — Spanish ¿…?, nothing for Mandarin.
+ *
+ * `forms` says how the words are written HERE, for a caller holding a
+ * slice of a longer sentence — see sentenceText. A caller that drew
+ * tiles from resolved forms must pass those same forms, or the child
+ * hears an ending the tile in front of them does not have.
  */
 export function speakSentence(
   words: string[],
-  opts?: { question?: boolean; onDone?: () => void }
+  opts?: { question?: boolean; forms?: string[]; onDone?: () => void }
 ): void {
-  speak(sentenceText(words, { question: opts?.question }), {
+  speak(sentenceText(words, { question: opts?.question, forms: opts?.forms }), {
     ...voiceOpts(languageOf(words)),
     onDone: opts?.onDone,
   });
